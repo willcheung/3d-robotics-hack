@@ -38,7 +38,7 @@ export const lessonPrerequisites: Record<LessonId, readonly LessonId[]> = { 'wal
 export function missingPrerequisite(lesson: LessonId, completed: string[]): LessonId | undefined {
   return lessonPrerequisites[lesson].find(id => !lessonTargets[id].every(t => completed.includes(t)));
 }
-export const modelVersion = (target: string) => Object.hasOwn(walkingCases,target) ? 'relay-crawl-v1' : targetLesson(target) === 'L04' ? 'parcel-arm-v1' : targetLesson(target) === 'L03' ? 'signal-patrol-v1' : 'signal-station-v1';
+export const modelVersion = (target: string) => Object.hasOwn(walkingCases,target) ? 'relay-crawl-v2' : targetLesson(target) === 'L04' ? 'parcel-arm-v1' : targetLesson(target) === 'L03' ? 'signal-patrol-v1' : 'signal-station-v1';
 export function targetLesson(target: string): LessonId {
   if (typeof target !== 'string' || !Object.hasOwn(targets, target)) throw new Error('Unknown rescue target.');
   if(Object.hasOwn(walkingCases,target))return walkingCases[target].level as WalkingLevel;

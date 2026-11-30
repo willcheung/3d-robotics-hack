@@ -224,7 +224,7 @@ export class StationScene {
     if(walking&&!this.walkingView){this.walkingView=new WalkingView();this.world.add(this.walkingView.root);}
     if(this.walkingView)this.walkingView.root.visible=walking;
     this.station.visible=!arm&&!walking;this.armView.root.visible=arm;
-    if(s.walking){this.walkingView!.update(s.walking);this.renderer.domElement.setAttribute('aria-label','Relay on the L-shaped bridge. Four labeled feet carry a crate toward the crew. Arrow keys orbit, plus and minus zoom, Home resets.');return;}
+    if(s.walking){this.walkingView!.update(s.walking);this.renderer.domElement.setAttribute('aria-label','Relay on the L-shaped bridge. A four-legged carrier brings a crate to the crew. Arrow keys orbit, plus and minus zoom, Home resets.');return;}
     if(s.arm){this.armView.update(s.arm);this.renderer.domElement.setAttribute('aria-label','3D Parcel Port: shoulder turns, elbow lifts, powered gripper carries the parcel over the marked guard to the receiving tray. Actual joint and parcel state drive the scene. Drag or use arrow keys to orbit; plus/minus zoom; Home resets.');return;}
     this.renderer.domElement.setAttribute('aria-label','3D rescue searchlight: motor(power) turns the base, direction pointer and whole tower left or right; servo(degrees) tilts the lamp up or down at its side joint. wait(ticks) advances both movements. Drag to orbit, right-drag to pan, scroll to zoom. Arrow keys orbit; plus and minus zoom; Home resets the view.');
     this.pointer.rotation.y = -THREE.MathUtils.degToRad(s.angle);

@@ -20,7 +20,7 @@ for(const language of ['python','java'] as const)test('Walking Lab authoritative
     const result=await state();expect(result.completed).toContain(id+'-right');
     if(id==='walk-adapt')expect(result.completed).toContain('walk-adapt-left');
     expect(result.arena.points).toBe(0);expect(result.arena.checked).toBe(0);expect(result.history[0].verified).toBe(true);
-    expect(result.history[0].receipt.model).toBe('relay-crawl-v1');
+    expect(result.history[0].receipt.model).toBe('relay-crawl-v2');
   }
   await expect(page.locator('#save-help')).toContainText('Saved to your account');
   const ctx=await browser.newContext();try{

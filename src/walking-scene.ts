@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {deck,legs,legPose,parking,delivered,type WalkState} from './walking-model.ts';
+import {chassis,deck,legs,hipMount,legPose,limbRadius,parking,delivered,type WalkState} from './walking-model.ts';
 
 // Centimetres in the model. North is -Z in the shared Three.js world.
 export class WalkingView {
@@ -22,7 +22,7 @@ export class WalkingView {
     const mesh=new T.Mesh(new T.SphereGeometry(r,12,8),this.linkMaterial(color));
     this.root.add(mesh);return mesh;
   }
-  private limbs=legs.map(l=>({upper:this.strut(l.color,.37),lower:this.strut('#304745',.27),knee:this.sphere(l.color,.49),pad:this.sphere(l.color,.48)}));
+  private limbs=legs.map(l=>({upper:this.strut(l.color,limbRadius.upper),lower:this.strut('#304745',limbRadius.lower),knee:this.sphere(l.color,limbRadius.knee),pad:this.sphere(l.color,.48)}));
   private tag(text:string,color:string,size:number){
     const c=document.createElement('canvas');c.width=text.length*29+16;c.height=52;
     const ctx=c.getContext('2d')!;ctx.fillStyle='#11272b';ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle=color;ctx.font='bold 40px monospace';ctx.textAlign='center';ctx.fillText(text,c.width/2,40);
@@ -52,12 +52,19 @@ export class WalkingView {
       for(const side of [-1,1])this.box(this.root,[.34,.65,.45],[x+side*.29,.33,-15.4],'#354952');
     }
     this.root.add(this.rig);
-    this.box(this.rig,[6.8,1.1,4.6],[0,3.25,0],'#285454');
-    this.box(this.rig,[5.7,.28,4.45],[-.25,3.96,0],'#d6d7c0');
-    for(const side of [-1,1])this.box(this.rig,[5.8,.42,.18],[-.25,4.2,side*2.15],'#94aaa1');
-    this.crate=this.box(this.rig,[2.8,1.35,1.9],[-.1,4.78,0],'#db923a');
+    const top=chassis.bottom+chassis.height;
+    this.box(this.rig,[chassis.length,chassis.height,chassis.width],[0,top-chassis.height/2,0],'#285454');
+    for(const i of legs.keys()){
+      const mount=hipMount(i),innerEdge=chassis.width/2-.25;
+      const width=Math.abs(mount.side)-innerEdge+.2;
+      this.box(this.rig,[.7,chassis.bottom-mount.z,width],
+        [mount.fore,(mount.z+chassis.bottom)/2,-Math.sign(mount.side)*(innerEdge+width/2)],'#496563');
+    }
+    this.box(this.rig,[5.7,.28,4.45],[-.25,top+.16,0],'#d6d7c0');
+    for(const side of [-1,1])this.box(this.rig,[5.8,.42,.18],[-.25,top+.4,side*2.15],'#94aaa1');
+    this.crate=this.box(this.rig,[2.8,1.35,1.9],[-.1,top+.98,0],'#db923a');
     this.box(this.crate,[.44,1.39,1.95],[0,0,0],'#f3cc75');
-    for(const side of [-1,1])this.box(this.rig,[.14,.32,.6],[3.46,3.4,side*1.15],'#dbf49d');
+    for(const side of [-1,1])this.box(this.rig,[.14,.32,.6],[3.46,top-.4,side*1.15],'#dbf49d');
     this.labelSprites=legs.map(l=>this.tag(l.tag,l.color,1.0));
   }
   update(w:WalkState){

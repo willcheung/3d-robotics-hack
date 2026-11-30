@@ -23,6 +23,14 @@ for(const lang of ['python','java'] as const)test('Walking Lab '+lang+' route, t
     await page.locator('#walk-stable').click();await expect(page.locator('#walk-sample')).toContainText('stable');
     await page.locator('#walk-unstable').click();
     await expect(page.locator('#walk-line')).toContainText(/Line \d+/);
+    if(id==='walk-route'){
+      await expect(page.locator('#walk-sample')).toContainText('11.52 s · FL plant · Front left missed the deck');
+      await page.locator('#walk-diagnostics details').evaluate((d:HTMLDetailsElement)=>d.open=true);
+      await expect(page.locator('#walk-joints tr td:first-of-type')).toHaveText(['missed deck','planted','planted','planted']);
+      await expect(page.locator('#walk-balance polygon')).toHaveAttribute('points','5,4 11,4 11,-4');
+      await mkdir(screenshots,{recursive:true});
+      await page.locator('#scene').screenshot({path:screenshots+'/two-step-'+lang+'.png'});
+    }
     if(id==='walk-turn'){
       await page.locator('#walk-diagnostics details').evaluate((d:HTMLDetailsElement)=>d.open=true);
       await expect(page.locator('#walk-timeline path')).toHaveCount(4);

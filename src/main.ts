@@ -259,7 +259,7 @@ function setStatus(next: RunStatus, detail?: string) {
     if (success) completedLocations.add(target);
     if(state.walking){
       const w=state.walking,turn=w.turnAt?'Turn began at ('+w.turnAt.x.toFixed(1)+', '+w.turnAt.y.toFixed(1)+') cm. ':'No turn recorded. ';
-      feedback(success?'Supplies delivered to the crew!':w.failure?'The crate lost support.':'The crew is still waiting.',turn+(w.failure||(!success?'Finish in the delivery square with all feet planted and call stop.':'')),success?'success':'try-again');
+      feedback(success?'Supplies delivered to the crew!':w.failure?'Relay stopped before delivery.':'The crew is still waiting.',turn+(w.failure||(!success?'Finish in the delivery square with all feet planted and call stop.':'')),success?'success':'try-again');
     }
     else if(lesson==='L04'){const miss=armFailure(state.arm!);feedback(success?'Parcel delivered. The worker can finish!':miss.title,success?'':miss.text,success?'success':'try-again');}
     else if(lesson==='L03'){const miss=patrolFailure(state,selected);feedback(success?'Route ready. Rangers can set out!':miss.title,success?'':miss.text,success?'success':'try-again');}

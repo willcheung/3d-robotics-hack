@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {initialWalk,walkMotion,delivered,lateralBalance,type WalkState,type WalkOp} from '../src/walking-model.ts';
+import {chassis,hip,initialWalk,walkMotion,delivered,lateralBalance,legs,legPose,limbRadius,linkLength,support,type WalkState,type WalkOp} from '../src/walking-model.ts';
 function simulate(right:boolean, controller:(send:(op:WalkOp,value?:number)=>number|null)=>void){
   let w=initialWalk(right);const frames:WalkState[]=[w];
   controller((op,value)=>{const motion=walkMotion(w,op,value);let result=motion.next();while(!result.done){w=result.value;frames.push(w);result=motion.next();}return result.value;});
@@ -30,7 +30,78 @@ test('beginner wrong turn misses deck, correct route needs final stop',()=>{
   }
 });
 
-import {legPose,linkLength} from '../src/walking-model.ts';
+function assertLegClearance(frame:WalkState){
+  const heading=frame.heading*Math.PI/180;
+  for(const [i,leg] of legs.entries()){
+    const {anchor,knee,ankle}=legPose(frame,i);
+    type Joint=typeof anchor;
+    function outboard(p:Joint){
+      return Math.sign(leg.side)*(-(p.x-frame.body.x)*Math.sin(heading)+(p.y-frame.body.y)*Math.cos(heading));
+    }
+    // A whole segment clears the shell if both ends, including thickness, lie
+    // below the belly or beyond the same side wall. This also covers the endpoints.
+    function clear(a:Joint,b:Joint,radius:number){
+      return Math.max(a.z,b.z)+radius<chassis.bottom||
+        Math.min(outboard(a),outboard(b))-radius>chassis.width/2;
+    }
+    const at=leg.tag+' at tick '+frame.ticks;
+    assert.ok(clear(anchor,knee,limbRadius.upper),'upper link '+at);
+    assert.ok(clear(knee,ankle,limbRadius.lower),'lower link '+at);
+    assert.ok(clear(knee,knee,limbRadius.knee),'knee '+at);
+    assert.ok(knee.z-limbRadius.knee>0,'knee above deck '+at);
+  }
+}
+
+test('the two-step missed landing has three real contacts and a clear rear-right leg',()=>{
+  for(const right of [false,true]){
+    const {w,frames}=simulate(right,send=>{
+      send('walkForward',2);send('turnLeft');send('walkForward',3);send('park');
+      assert.deepEqual(legs.map((_,i)=>send('footContact',i)),[0,1,1,1]);
+    });
+    assert.equal(w.heading,90);assert.equal(w.ticks,576);assert.equal(w.action,'FL plant');
+    assert.match(w.failure,/Front left missed the deck/);
+    assert.deepEqual(w.feet.map(({x,y,z,contact})=>[x,y,z,contact]),[
+      [5,8,0,false],[11,4,0,true],[5,-4,0,true],[11,-4,0,true],
+    ]);
+    assert.deepEqual(support(w).map(({x,y})=>[x,y]),[[5,-4],[11,-4],[11,4]]);
+    // At 90 degrees the right wall faces east, including when RR tucks under it.
+    const rr=legPose(w,3);
+    assert.ok(rr.knee.x>rr.anchor.x&&rr.anchor.x>w.body.x+chassis.width/2);
+    frames.forEach(assertLegClearance);
+  }
+});
+
+test('a descending foot gets contact on the inner deck edge and misses just outside it',()=>{
+  const {w}=simulate(false,send=>{send('walkForward',2);send('turnLeft');send('walkForward',3);});
+  for(const [x,shouldLand] of [[10,true],[9.999,false]] as const){
+    const start=structuredClone(w);
+    start.failure='';
+    Object.assign(start.feet[0],{x,y:8,z:1.4,contact:false});
+    const frames=[...walkMotion(start,'plantFoot',0)];
+    assert.deepEqual(frames.map(f=>f.feet[0].contact),[false,shouldLand]);
+    assert.equal(frames[1].failure==='',shouldLand);
+  }
+});
+
+test('all four legs clear the chassis from directly beneath the hip to full extension',()=>{
+  const frame=initialWalk(false);
+  for(const z of [0,.7,1.4]){
+    const drop=hip(frame,0).z-(z+.14);
+    const maxHorizontal=Math.sqrt((2*linkLength)**2-drop**2);
+    for(const reach of [0,.01,4,maxHorizontal-1e-8]){
+      for(let degrees=0;degrees<360;degrees+=15){
+        const angle=degrees*Math.PI/180;
+        for(const i of legs.keys()){
+          const a=hip(frame,i);
+          Object.assign(frame.feet[i],{x:a.x+reach*Math.cos(angle),y:a.y+reach*Math.sin(angle),z});
+          assert.ok(legPose(frame,i).reachable);
+        }
+        assertLegClearance(frame);
+      }
+    }
+  }
+});
+
 test('joint geometry and the parking reference agree with the visible chassis',()=>{
   for(const right of [false,true]){
     const route=(shift:number)=>simulate(right,s=>{
@@ -39,6 +110,7 @@ test('joint geometry and the parking reference agree with the visible chassis',(
     const {w,frames}=route(1);
     assert.equal(delivered(w),true);assert.equal(w.body.x,15);
     assert.equal(delivered(route(1.01).w),false);
+    frames.forEach(assertLegClearance);
     for(const frame of frames)frame.feet.forEach((_,i)=>{
       const {anchor,knee,ankle,reachable}=legPose(frame,i);
       assert.ok(reachable);

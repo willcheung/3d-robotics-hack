@@ -5,6 +5,10 @@ export const legs = [
   {name:'Rear right', tag:'RR', color:'#e2c851', fore:-4, side:-3},
 ] as const;
 export const deck = [{x0:-6,x1:22,y0:-6,y1:6},{x0:10,x1:22,y0:6,y1:18}];
+function onDeck(p:Point){
+  // Include the closed edges when a quarter turn introduces floating-point roundoff.
+  return deck.some(d=>p.x>=d.x0-1e-8&&p.x<=d.x1+1e-8&&p.y>=d.y0-1e-8&&p.y<=d.y1+1e-8);
+}
 export const parking = {x:16,y:12,tolerance:1};
 export type Point = {x:number;y:number};
 export type Foot = Point & {z:number;contact:boolean;goal:Point & {z:number}};
@@ -35,8 +39,8 @@ export function support(w:WalkState):Point[]{
   return [...half(points),...half([...points].reverse())];
 }
 function check(w:WalkState){
-  const off=w.feet.findIndex(f=>f.contact&&!deck.some(d=>f.x>=d.x0-1e-8&&f.x<=d.x1+1e-8&&f.y>=d.y0-1e-8&&f.y<=d.y1+1e-8));
-  if(off>=0)return legs[off].name+' planted beyond the bridge edge.';
+  const off=w.feet.findIndex(f=>f.z===0&&!f.contact);
+  if(off>=0)return legs[off].name+' missed the deck beyond the bridge edge.';
   const overreach=w.feet.findIndex((_,i)=>!legPose(w,i).reachable);
   if(overreach>=0)return legs[overreach].name+' reached its joint travel limit.';
   const hull=support(w), p=weight(w);
@@ -44,17 +48,38 @@ function check(w:WalkState){
   return '';
 }
 export function delivered(w:WalkState){return !w.failure&&w.stopped&&w.feet.every(f=>f.contact)&&Math.abs(w.body.x-parking.x)<=parking.tolerance&&Math.abs(w.body.y-parking.y)<=parking.tolerance;}
-export function hip(w:WalkState,i:number){return {...offset(w.body,w.heading,legs[i].fore*.68,legs[i].side*.7),z:3.5};}
+export const chassis={length:6.8,width:4.6,height:1.1,bottom:6};
+export const limbRadius={upper:.37,lower:.27,knee:.49};
+export function hipMount(i:number){
+  // The entire joint clears the side wall, and the hip sits below the belly.
+  const side=Math.sign(legs[i].side)*(chassis.width/2+limbRadius.knee+.02);
+  return {fore:legs[i].fore*.68,side,z:5.5};
+}
+export function hip(w:WalkState,i:number){
+  const mount=hipMount(i);
+  return {...offset(w.body,w.heading,mount.fore,mount.side),z:mount.z};
+}
 export const linkLength=5;
 export function legPose(w:WalkState,i:number,commanded=false){
   const anchor=hip(w,i),f=commanded?w.feet[i].goal:w.feet[i];
   const ankle={x:f.x,y:f.y,z:f.z+.14};
   const dx=ankle.x-anchor.x,dy=ankle.y-anchor.y,dz=ankle.z-anchor.z;
-  const horizontal=Math.hypot(dx,dy),length=Math.hypot(horizontal,dz);
+  const length=Math.hypot(dx,dy,dz);
   const half=Math.acos(Math.min(1,length/(2*linkLength)));
-  const bend=linkLength*Math.sin(half), fore=horizontal?dx/horizontal:1,side=horizontal?dy/horizontal:0;
-  const knee={x:anchor.x+dx/2-fore*dz/length*bend,y:anchor.y+dy/2-side*dz/length*bend,z:anchor.z+dz/2+horizontal/length*bend};
-  const angles={hip:(Math.atan2(horizontal,-dz)+half)*180/Math.PI,knee:2*half*180/Math.PI};
+  // Equal links put the knee on a circle perpendicular to the hip-to-ankle line.
+  // Choose its most outboard point, including when the foot passes under the hip.
+  const outward=offset({x:0,y:0},w.heading,0,Math.sign(legs[i].side));
+  const projection=(outward.x*dx+outward.y*dy)/(length*length);
+  const bendX=outward.x-projection*dx,bendY=outward.y-projection*dy,bendZ=-projection*dz;
+  // An inboard ankle makes bendZ negative, keeping both links under the belly.
+  // An outboard ankle keeps the entire leg beyond the side wall.
+  const scale=linkLength*Math.sin(half)/Math.hypot(bendX,bendY,bendZ);
+  const knee={
+    x:anchor.x+dx/2+scale*bendX,
+    y:anchor.y+dy/2+scale*bendY,
+    z:anchor.z+dz/2+scale*bendZ,
+  };
+  const angles={hip:Math.atan2(Math.hypot(knee.x-anchor.x,knee.y-anchor.y),anchor.z-knee.z)*180/Math.PI,knee:2*half*180/Math.PI};
   return {anchor,knee,ankle,angles,reachable:length<=2*linkLength&&angles.hip<=180&&angles.knee<=180};
 }
 export function jointAngles(w:WalkState,i:number,commanded=false){return legPose(w,i,commanded).angles;}
@@ -94,9 +119,10 @@ export function* walkMotion(initial:WalkState,op:WalkOp,value?:number):Generator
     yield* shift(offset(p,w.heading,0,-w.load));
   }
   function* swing(i:number,to:Point,z:number){
-    const from=w.feet[i],goal={...to,z};
+    const from=w.feet[i],goal={x:to.x,y:to.y,z};
     for(let n=1;n<=2&&!w.failure;n++){
-      w.feet[i]={x:from.x+(to.x-from.x)*n/2,y:from.y+(to.y-from.y)*n/2,z:from.z+(z-from.z)*n/2,goal,contact:n===2&&z===0};
+      const p={x:from.x+(to.x-from.x)*n/2,y:from.y+(to.y-from.y)*n/2,z:from.z+(z-from.z)*n/2};
+      w.feet[i]={...p,goal,contact:p.z===0&&onDeck(p)};
       yield* sample(legs[i].tag+(z===0?' plant':' lift'));
     }
   }
