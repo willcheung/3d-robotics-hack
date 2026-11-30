@@ -33,6 +33,7 @@ test('every mission keeps the workbench and editable code in the laptop viewport
     for (const language of ['python','java']) {
       await page.locator('#language').selectOption(language);
       await expect(page.locator('#run-followup')).toBeHidden();
+      await expect(page.locator('#walk-actions')).toBeHidden();
       const position = await page.evaluate(() => {
         const top = (selector:string) => document.querySelector(selector)!.getBoundingClientRect().top + scrollY;
         return {workbench:top('.workbench'), code:top('#code'), run:top('#run'), job:top('#mission-job')};

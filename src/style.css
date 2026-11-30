@@ -345,6 +345,7 @@ h1 {font-size:30px;line-height:1.2;letter-spacing:-1px;margin:6px 0 0;}
 .labs-menu { display:inline-flex; align-items:center; gap:.4rem; font-weight:700; font-size:.82rem; }
 .labs-menu select { max-width:12rem; padding:.4rem; border-radius:.35rem; }
 .walk-actions,.walk-inspect { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; margin:.6rem 0; }
+.walk-actions[hidden] { display:none; }
 .walk-actions button,.walk-inspect button { padding:.45rem .7rem; border-radius:.4rem; }
 .walk-diagnostics { padding:1rem; border-top:1px solid #aab8a9; color:#163d39; background:#f5f5e9; }
 .walk-diagnostics h3 { margin:0 0 .55rem; }
