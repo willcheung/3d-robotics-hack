@@ -11,6 +11,12 @@ for(const language of ['python','java'] as const)test('Walking Lab authoritative
   const state=async()=>(await page.request.get('/api/family')).json();
   for(const id of ['walk-route','walk-turn','walk-adapt'] as const){
     await page.locator('#labs-level').selectOption(id);
+    if(id==='walk-route'){
+      await page.locator('#code').fill(getLesson(id).starters[language]);
+      await page.locator('#verify-cloud').click();
+      await expect(page.locator('#progress-sync')).toContainText('Delivery unconfirmed',{timeout:25000});
+      expect((await state()).completed.filter((t:string)=>t.startsWith(id))).toEqual([]);
+    }
     await page.locator('#code').fill(getLesson(id).wrong[language]);
     await page.locator('#verify-cloud').click();await expect(page.locator('#progress-sync')).toContainText('Delivery unconfirmed',{timeout:25000});
     expect((await state()).completed.filter((t:string)=>t.startsWith(id))).toEqual([]);

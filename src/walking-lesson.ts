@@ -1,54 +1,37 @@
 import type {Lesson,Language} from './lessons.ts';
 import {walkingLevels,walkingTargets,levelNames,type WalkingLevel} from './walking-levels.ts';
 
-const routePython=`# Bring the supply crate to the crew. Each walking call finishes its motion.
-from robot import walk_forward, turn_left, stop
-
-# First edit: approach steps (1–8 whole steps per call, 4 cm each).
-approach = 2
-
-# Walk east from the dock to your chosen turn point.
-await walk_forward(approach)
-
-# The automatic turn can lead with FR (blue front right) or FL (orange front left).
-# Face north with a slow, supported quarter turn.
-await turn_left()
-
-# Walk three 4 cm steps toward the crew.
-await walk_forward(3)
-
-# Park with all four feet planted.
-await stop()`;
-const routeJava=`// Bring the supply crate to the crew.
-public class Main {
-    // Java starts here. Robot calls finish their motion before returning.
+function beginnerProgram(language:Language,steps:number,exitSteps?:number){
+  const turning=exitSteps!==undefined;
+  if(language==='java')return `public class Main {
     public static void main(String[] args) throws Exception {
-        // First edit: approach steps (1–8 whole steps per call, 4 cm each).
-        int approach = 2;
-
-        // Walk east to your chosen turn point.
-        Robot.walkForward(approach);
-
-        // Automatic turns can lead with FR (blue front right) or FL (orange front left).
-        // Face north with a slow, supported quarter turn.
+        // The number tells Relay how many steps to walk.
+        Robot.walkForward(${steps});${turning?`
         Robot.turnLeft();
-
-        // Walk three 4 cm steps toward the crew.
-        Robot.walkForward(3);
-
-        // Park with all four feet planted.
-        Robot.stop();
+        // Walk to the green square, then park.
+        Robot.walkForward(${exitSteps});
+        Robot.stop();`:''}
     }
 }`;
+  return `from robot import walk_forward${turning?', turn_left, stop':''}
+
+# The number tells Relay how many steps to walk.
+await walk_forward(${steps})${turning?`
+await turn_left()
+# Walk to the green square, then park.
+await walk_forward(${exitSteps})
+await stop()`:''}`;
+}
+export const beginnerTurnExample=(language:Language)=>beginnerProgram(language,4,1);
 const footKey='FL = orange front left, FR = blue front right, RL = purple rear left, RR = gold rear right.';
 function controller(level:WalkingLevel,lang:Language,fixed:boolean,rightLoad=false){
   const advanced=level==='walk-adapt', java=lang==='java';
-  if(level==='walk-route')return (java?routeJava:routePython).replace('approach = 2','approach = '+(fixed?4:2));
+  if(level==='walk-route')return beginnerProgram(lang,fixed?4:2,3);
   const foot=rightLoad?'FR':'FL',cm=rightLoad?2:-2;
   const lift=java?`Robot.liftFoot(Robot.${foot});`:`await lift_foot(${foot})`;
   const shift=java?`Robot.shiftWeight(${cm});`:`await shift_weight(${cm})`;
   const sequence=fixed?[[`Move the body 2 cm ${rightLoad?'left':'right'} before lifting the loaded foot.`,shift],[rightLoad?'Raise the blue front-right foot.':'Raise the orange front-left foot.',lift]]:[['Watch what supports the left-loaded tray when this foot leaves.',lift],['Shift the body right. Test whether this happens in time.',shift]];
-  if(java)return `// ${footKey}
+  if(java)return `// ${advanced?footKey:'Help Relay keep its balance when it turns.'}
 public class Main {
     // The route below calls this method whenever it needs a quarter turn.
     static void turnLeft() throws Exception {
@@ -86,9 +69,9 @@ ${advanced?'        // Read the completed heading in degrees, east = 0 and north
         Robot.stop();
     }
 }`;
-  return `# ${footKey}
+  return `# ${advanced?footKey:'Help Relay keep its balance when it turns.'}
 from robot import walk_forward, shift_weight, lift_foot, pivot_left, plant_foot, stop
-from robot import FL, FR, RL, RR, balance, foot_contact, heading
+from robot import ${advanced?'FL, FR, balance, foot_contact, heading':foot}
 
 # The route below calls this helper whenever it needs a quarter turn.
 async def turn_left():
@@ -121,12 +104,12 @@ await walk_forward(3)
 await stop()`;
 }
 export const walkGuide={
- 'walk-route':{objective:'Plan the route',edit:'Change the approach count.',predict:'At which eastward distance will your robot turn?',reflect:'Where did the turn actually start? Would moving the crate change the corner?',hints:['Look for the elbow in the deck, 16 cm east of the dock.','Multiply your approach count by 4 cm. Compare that distance with the corner.','Walk four steps east, turn left, then walk three steps north and stop.']},
- 'walk-turn':{objective:'Rewrite the turn',edit:'Reorder the first two actions in the turn helper.',predict:'Which three feet will support the crate at the first lift?',reflect:'Which contact disappeared first? How did shifting before the lift change the support triangle?',hints:['Compare the first failure with the previous sample. Find the lifted leg.','The weight dot must stay inside the triangle made by the other three feet.','Move the rightward weight shift ahead of the front-left lift. Keep the pivot and plant in order.']},
- 'walk-adapt':{objective:'Make the controller adapt',edit:'Change the lead foot chosen for a right-loaded crate.',predict:'Predict a safe first lift for each load. Which sign will the balance sensor return?',reflect:'Explain why the same source handled or missed each load. Where would the projected weight sit after the opposite lift?',hints:['Sample the signed balance before the first lift. A negative reading means right.','Try lifting a foot on the lighter side. Compare the two remaining triangles.','For negative balance choose front left. Otherwise try front right. Run the same controller on both loads.']},
+ 'walk-route':{objective:'Walk to the crew',edit:'Find the number inside the walk command.',predict:'Where will Relay stop?',reflect:'Which number changed how far Relay walked?',hints:['Run the example and watch one step.','The yellow stripe is four steps from the dock. Change the number inside the walk command.','At the stripe, open the turning example. The green square is three steps after the turn.'] },
+ 'walk-turn':{objective:'Balance before lifting a foot',edit:'Look at the first two actions inside the turn.',predict:'Does Relay shift its weight or lift its foot first?',reflect:'Which contact disappeared first? How did shifting before the lift change the support triangle?',hints:['Compare the first failure with the previous sample. Find the lifted leg.','The weight dot must stay inside the triangle made by the other three feet.','Move the rightward weight shift ahead of the front-left lift. Keep the pivot and plant in order.']},
+ 'walk-adapt':{objective:'Choose a foot for each load',edit:'Choose which foot lifts when the crate is on the right.',predict:'Which foot will this code lift first?',reflect:'Explain why the same source handled or missed each load. Where would the projected weight sit after the opposite lift?',hints:['Sample the signed balance before the first lift. A negative reading means right.','Try lifting a foot on the lighter side. Compare the two remaining triangles.','For negative balance choose front left. Otherwise try front right. Run the same controller on both loads.']},
 } as const;
 export const walkingLessons:Lesson[]=walkingLevels.map(id=>{
  const g=walkGuide[id],scenarios=walkingTargets[id];
  const pair=(fixed:boolean,right=false)=>({python:controller(id,'python',fixed,right),java:controller(id,'java',fixed,right)});
- return {id,version:1,title:levelNames[id]+' · '+g.objective,job:'Deliver the supply crate across the L-shaped bridge and park beside the stranded crew.',beneficiary:'Stranded bridge crew',consequence:'The crew receives its supplies.',application:'Compact quadrupeds move individual feet while the other legs support their body.',source:'https://github.com/dorianborian/sesame-robot',otherApplications:'Carrying instruments over uneven terrain.',prerequisites:[],conceptId:id,concept:g.objective,recap:g.edit,units:'4 cm per step. Signed weight shifts from −2 to +2 cm.',comments:footKey,hints:[...g.hints],transfer:g.reflect,scenarios,next:null,transferTarget:scenarios[1],starters:pair(false),wrong:pair(false),reference:pair(true),transferReference:pair(true,id==='walk-turn')};
+ return {id,version:1,title:levelNames[id]+' · '+g.objective,job:'Deliver the supply crate across the L-shaped bridge and park beside the stranded crew.',beneficiary:'Stranded bridge crew',consequence:'The crew receives its supplies.',application:'Compact quadrupeds move individual feet while the other legs support their body.',source:'https://github.com/dorianborian/sesame-robot',otherApplications:'Carrying instruments over uneven terrain.',prerequisites:[],conceptId:id,concept:g.objective,recap:g.edit,units:'4 cm per step. Signed weight shifts from −2 to +2 cm.',comments:footKey,hints:[...g.hints],transfer:g.reflect,scenarios,next:null,transferTarget:scenarios[1],starters:id==='walk-route'?{python:beginnerProgram('python',1),java:beginnerProgram('java',1)}:pair(false),wrong:pair(false),reference:pair(true),transferReference:pair(true,id==='walk-turn')};
 });

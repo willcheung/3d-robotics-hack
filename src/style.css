@@ -374,3 +374,13 @@ h1 {font-size:30px;line-height:1.2;letter-spacing:-1px;margin:6px 0 0;}
 
 .walk-event-label {display:flex;align-items:center;gap:.5rem;margin-top:.5rem;font-weight:600;}
 #walk-events {font-size:.78rem;line-height:1.5;}
+
+#walk-tools > summary { padding:.7rem 1rem; background:#edf0e5; color:#214a43; cursor:pointer; font-weight:600; }
+#walk-tools[hidden],.walk-continue[hidden] { display:none; }
+.walk-continue { margin-top:.55rem; padding:.45rem .8rem; background:#214a43; border:0; border-radius:.35rem; color:white; font:inherit; font-weight:600; cursor:pointer; }
+html[data-current-mission="walk-route"] .predict-line { display:none; }
+
+.walk-go-code,.walking-first-steps :is(.lesson-picker,.practice-nav,.mission-instruction,.telemetry,.motion-key,.editor-help) { display:none; }
+@media(max-width:650px){
+  .walking-first-steps .walk-go-code { display:inline-block; padding:.5rem 0; font-weight:650; color:#245647; }
+}

@@ -15,10 +15,10 @@ export function walkingUI(level:WalkingLevel,selected:string){
   select.innerHTML=walkingTargets[level].map(t=>'<option value="'+t+'">'+walkingMissions[t].location+'</option>').join('');select.value=selected;
   document.querySelector('.mission-copy h2')!.textContent=g.objective;
   el('mission-job').textContent=walkingMissions[selected].job;
-  document.querySelector('.mission-instruction')!.textContent='Route from the dock: east 16 cm to the corner, left 90°, north 12 cm to the crew. Park within 1 cm of the delivery mark.';
+  document.querySelector('.mission-instruction')!.textContent=level==='walk-route'?'Watch the yellow stripe at the corner and the green square by the crew.':'Walk to the stripe, turn left, then park in the green square.';
   document.querySelector('.world-panel .panel-heading>span')!.innerHTML='<span class="live-dot"></span> BRIDGE SUPPLY RUN';
   document.querySelector('.scene-tag')!.innerHTML='<strong>RELAY</strong><small>Quadruped rescue carrier</small>';
-  document.querySelector('.motion-key')!.textContent='The crate rides on Relay’s tray. Watch each labeled foot leave the deck and land again.';
+  document.querySelector('.motion-key')!.textContent=level==='walk-route'?'The yellow stripe marks the turn. The crew waits by the green square.':'The crate rides on Relay’s tray. Watch each labeled foot leave the deck and land again.';
   document.querySelector('.telemetry>div:first-child>span')!.textContent='HEADING';
   document.querySelector('.telemetry>div:nth-child(2)>span')!.textContent='PLANTED FEET';
   el('pointer-target').textContent='0° east · 90° north';el('scanner-target').textContent='4 to park';
@@ -26,9 +26,27 @@ export function walkingUI(level:WalkingLevel,selected:string){
   document.querySelector('.real-world')!.innerHTML='<div><h2 id="real-world-title">Carrying a load on four legs</h2><p>Relay crosses a narrow deck while its other feet support the tray. Where would you shift a heavy instrument before lifting the next foot?</p></div><div class="real-world-example"><span class="eyebrow">REAL LIFE MACHINES / ROBOTS</span><h3>Sesame quadruped</h3><p>Sesame’s compact body and two joints on each leg inspired Relay’s layout. The bridge model assumes a level surface, slow motion and feet that grip wherever they land.</p><a href="https://github.com/dorianborian/sesame-robot" target="_blank" rel="noopener noreferrer">See the Sesame design ↗</a></div>';
   document.querySelector('.practice-nav')!.setAttribute('aria-label','Walking Lab practice');
 }
+export function beginnerFeedback(w:WalkState){
+  const corner=16,step=4;
+  if(w.failure){
+    const missedEdge=w.feet.some(f=>f.z===0&&!f.contact);
+    if(missedEdge&&w.turnAt&&w.turnAt.x<corner)return {title:'Relay turned too soon.',text:'Try walking four steps to the yellow stripe before turning left.'};
+    return {title:'Relay stopped on the bridge.',text:w.failure};
+  }
+  if(!w.turnAt){
+    const steps=w.center.x/step;
+    if(steps===4)return {title:'You reached the yellow stripe!',text:'Try a left turn next. The turning example starts here after walking the same four steps.'};
+    if(steps===0)return {title:'Relay is at the dock.',text:'Run a walk command to take the first step.'};
+    return {title:`Relay walked ${steps} ${steps===1?'step':'steps'}.`,text:'Try 4 in the walk command to reach the yellow stripe. Each run starts at the dock.'};
+  }
+  if(w.heading===90&&w.center.x===corner&&w.center.y<12)return {
+    title:'Relay made the turn!',text:'The green square is three steps past the stripe. Change the walk count after the turn to 3 and run again.',
+  };
+  return {title:'The crew is still waiting.',text:'Park on the green square with the stop command.'};
+}
 export function walkLanguage(java:boolean){
   el('file-name').innerHTML=java?'<i>Jv</i> Main.java':'<i>Py</i> bridge.py';
-  el('editor-help').textContent=java?'Robot calls finish one walking action before the next statement.':'await finishes one walking action before the next line.';
+  el('editor-help').textContent=document.documentElement.dataset.currentMission==='walk-route'?'The number in a walk command tells Relay how many steps to take.':java?'Robot calls finish one walking action before the next statement.':'await finishes one walking action before the next line.';
   el('await-guide').textContent='Each walking action advances simulated time. Reading heading, balance or contact returns the last sample immediately.';
   const pairs=java?['Robot.walkForward(steps)','Robot.turnLeft()','Robot.shiftWeight(cm)','Robot.liftFoot(Robot.FL)','Robot.pivotLeft()','Robot.plantFoot(Robot.FL)','Robot.stop()','Robot.heading()','Robot.balance()','Robot.footContact(Robot.FL)']:['walk_forward(steps)','turn_left()','shift_weight(cm)','lift_foot(FL)','pivot_left()','plant_foot(FL)','stop()','heading()','balance()','foot_contact(FL)'];
   document.querySelector('.api-table')!.innerHTML=pairs.map((p,i)=>'<code>'+p+'</code><span>'+['Crawl forward','Automatic quarter turn','Set lateral shift','Lift one foot','Turn with raised lead','Land one foot','Park','Read direction','Read weight offset','Read deck contact'][i]+'</span>').join('');

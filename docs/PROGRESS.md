@@ -6,6 +6,8 @@ The manual Walking Lab slice starts at `6f50ad3da602f98bb16e4f04dc46bcc2be9ef37d
 
 The geometry repair starts at `e5c6e09` on the same branch. In the two-step Beginner replay at 11.52 s, the rear-right knee clears its side of the chassis and the front-left foot at (5, 8) cm misses the bridge. Python and Java read three planted feet. Clearance fixtures check the full thickness of all four legs through the reference route and across sampled foot positions at three lift heights. Current walking receipts use `relay-crawl-v2`.
 
+The Beginner follow-up starts at `82f7073`. A new draft walks one step safely. The learner changes one number to reach the stripe, opens the turning example, then adjusts the last walk to deliver the crate. Foot diagnostics remain available on demand. Intermediate introduces the order of weight shift and lift. Advanced adds the load-dependent foot choice. The local handoff records both-language and mobile checks. How teens use the progression still requires observation.
+
 ## TRACE-01 follow-up — Half-speed default, October 30, 2026
 
 - Status: done; [PR #18](https://github.com/willcheung/3d-robotics-hack/pull/18) merged and verified on [RoboLab](https://robolab.vibecodingdad.com). Practice opens at **0.5× · slow** for Python and Java across L01–L04. A learner's selected speed carries through runs, Reset and context changes; a reload starts at half speed again.

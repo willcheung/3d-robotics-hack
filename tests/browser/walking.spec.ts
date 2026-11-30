@@ -14,13 +14,39 @@ for(const lang of ['python','java'] as const)test('Walking Lab '+lang+' route, t
     const info=getLesson(id);
     await page.locator('#labs-level').selectOption(id);
     await expect(page.locator('#code')).toHaveValue(info.starters[lang]);
+    if(id==='walk-route'){
+      const code=page.locator('#code');
+      const tools=page.locator('#walk-tools');
+      await expect(page.locator('#walk-diagnostics')).toBeHidden();
+      await page.locator('#run').click();await finished(page);
+      await expect(page.locator('#feedback-title')).toHaveText('Relay walked 1 step.');
+      await expect(page.locator('#result-label')).toBeHidden();
+      await expect(page.locator('#walk-continue')).toBeHidden();
+      await page.locator('#find-edit').click();
+      expect(await code.evaluate((t:HTMLTextAreaElement)=>t.value.slice(t.selectionStart,t.selectionEnd))).toBe('1');
+      await code.press('4');const warmup=await code.inputValue();
+      await page.locator('#run').click();await finished(page);
+      await expect(page.locator('#feedback-title')).toHaveText('You reached the yellow stripe!');
+      await page.getByRole('button',{name:'Open turning example'}).click();
+      const turning=await code.inputValue();
+      await page.locator('#return-draft').click();await expect(code).toHaveValue(warmup);
+      await code.fill(turning);await page.locator('#run').click();await finished(page);
+      await expect(page.locator('#feedback-title')).toHaveText('Relay made the turn!');
+      await page.locator('#find-edit').click();
+      expect(await code.evaluate((t:HTMLTextAreaElement)=>t.value.slice(t.selectionStart,t.selectionEnd))).toBe('1');
+      await code.press('3');await page.locator('#run').click();await finished(page);
+      await expect(page.getByRole('button',{name:'Try Intermediate'})).toBeVisible();
+      await expect(page.locator('#feedback')).toHaveClass(/success/);
+      await code.fill(info.wrong[lang]);
+      await tools.locator(':scope > summary').click();
+    }
     if(id==='walk-turn'){
       expect(await page.locator('#code').evaluate((t:HTMLTextAreaElement)=>t.value.slice(t.selectionStart,t.selectionEnd))).toMatch(/(def turn_left|void turnLeft)/);
     }
     if(id==='walk-adapt')await page.locator('#target').selectOption(walkingTargets[id][1]);
     await expect(page.locator('#walk-review')).toBeHidden();
     await page.locator('#run').click();await finished(page);
-    await expect(page.locator('#feedback-text')).toContainText(id==='walk-route'?'bridge edge':'support area');
+    await expect(page.locator('#feedback-text')).toContainText(id==='walk-route'?'yellow stripe':'support area');
     const before=page.getByRole('button',{name:/^Before failure/}),at=page.getByRole('button',{name:/^At failure/});
     await expect(at).toHaveAttribute('aria-pressed','true');
     await before.focus();await before.press('Enter');
@@ -110,6 +136,23 @@ test('Walking Lab guest drafts, restore, keyboard, Stop and narrow recovery',asy
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
     await page.screenshot({path:screenshots+'/workbench-'+width+'.png'});
   }
+});
+test('a returning beginner can try one step and recover their saved route after reloading',async({page})=>{
+  await page.goto('/?lab=walk-route');
+  const legacy='# My saved route\nfrom robot import walk_forward\napproach = 2\nawait walk_forward(approach)';
+  const code=page.locator('#code');
+  await code.fill(legacy);await page.reload();
+  await expect(code).toHaveValue(legacy);
+  await page.getByRole('button',{name:'Try one step'}).click();
+  await expect(code).toHaveValue(getLesson('walk-route').starters.python);
+  await page.locator('#execution-speed').selectOption('2');
+  await page.locator('#find-edit').click();await code.press('4');
+  const four=await code.inputValue();
+  await page.locator('#run').click();await finished(page);
+  await page.getByRole('button',{name:'Open turning example'}).click();
+  await page.reload();
+  await page.locator('#return-draft').click();await expect(code).toHaveValue(four);
+  await page.locator('#return-draft').click();await expect(code).toHaveValue(legacy);
 });
 test('unsupported Python tracing still finishes a legal slow crawl',async({page})=>{
   test.setTimeout(70000);

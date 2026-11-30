@@ -1,4 +1,5 @@
-import {walkingMissions,walkingUI,walkLanguage,walkingDiagnostics} from './walking-ui.ts';
+import {beginnerTurnExample} from './walking-lesson.ts';
+import {beginnerFeedback,walkingMissions,walkingUI,walkLanguage,walkingDiagnostics} from './walking-ui.ts';
 import {isWalkingLevel,walkingLevels,levelNames,walkingTargets} from './walking-levels.ts';
 import './style.css';
 import {runValues} from './run-values.ts';
@@ -51,15 +52,15 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
 <nav class="lesson-picker" aria-label="Choose a challenge"><label class="target-select"><span id="target-label">WHERE IS THE CREW?</span><select id="target" aria-label="Challenge target"><option value="beacon">01 · North ridge / 60°</option><option value="farther">02 · East lookout / 90°</option><option value="reverse">03 · Lower cove / −60°</option></select></label></nav></div>
 <section id="mission-access" class="mission-access" aria-labelledby="preview-title" hidden><div><strong id="preview-title" tabindex="-1">Read-only preview</strong><p id="unlock-help"></p></div><button id="return-mission"></button></section>
 <section class="practice-nav" aria-label="Practice progress"><strong id="practice-current">Practice · Rescue 1 of 3</strong><div id="practice-badges" class="practice-badges" aria-label="Challenge status"></div><p id="practice-progress">0 of 3 completed this visit</p><p id="checked-progress" hidden></p></section>
-<section class="mission-card" aria-label="Your mission"><div class="mission-copy"><h2>Put the stranded crew in the light</h2><p id="mission-job">${missions.beacon.job}</p><p class="mission-instruction">Turn to <strong id="goal-angle">60°</strong> · Tilt servo to <strong id="goal-scanner">120°</strong> · Hold still. Change <code>turn_ticks</code> to control how long the motor turns.</p></div></section>
+<section class="mission-card" aria-label="Your mission"><div class="mission-copy"><h2>Put the stranded crew in the light</h2><p id="mission-job">${missions.beacon.job}</p><a class="walk-go-code" href="#code-panel">Go to code ↓</a><p class="mission-instruction">Turn to <strong id="goal-angle">60°</strong> · Tilt servo to <strong id="goal-scanner">120°</strong> · Hold still. Change <code>turn_ticks</code> to control how long the motor turns.</p></div></section>
 <div id="walk-actions" class="walk-actions" hidden><button id="walk-copy">Copy my turn into Advanced</button><button id="walk-pair">Run both loads</button><span id="walk-pair-status" role="status"></span></div><div class="workbench">
 <section class="world-panel" aria-label="Robot workbench"><div class="panel-heading"><span><span class="live-dot"></span> RESCUE STATION</span><span id="graphics-label" class="tiny-label">LIVE 3D</span></div><div id="scene" class="scene"><div class="scene-tag"><span>SS—01</span><strong>SIGNAL STATION</strong><small>Motor turns · servo tilts</small></div>
 <svg class="component-lines" aria-hidden="true"><g data-part="motor"><line/><circle r="5"/></g><g data-part="servo"><line/><circle r="5"/></g><g data-part="gripper"><line/><circle r="5" cx="0" cy="0"/></g></svg>
 <div class="component-label motor-label" id="motor-label"><strong>1 · MOTOR</strong><span>Base turns left / right</span><code>motor(power)</code></div>
-<div class="component-label servo-label" id="servo-label"><strong>2 · SERVO</strong><span>Joint tilts lamp up / down</span><code>servo(degrees)</code></div><div class="component-label gripper-label" id="gripper-label" hidden><strong>3 · GRIPPER</strong><span>Opens / closes the jaws</span><code>grip(millimetres)</code></div><div class="camera-tools"><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-out" aria-label="Zoom out">−</button><button id="top-view" aria-label="Top view">${icons.cube}</button><button id="view-reset" aria-label="Reset camera">${icons.reset}</button></div><div class="scene-caption">DRAG TO ORBIT <span>·</span> SCROLL TO ZOOM <span>·</span> RIGHT-DRAG TO PAN</div></div><p class="motion-key"><code>motor</code> turns the tower + pointer. <code>servo</code> tilts the lamp.<br><code>wait(ticks)</code> lets both movements advance. <code>motor(0)</code> stops the turn.</p><div id="crew-status" class="crew-status" role="status" aria-live="polite">${missions.beacon.waiting}</div><section id="patrol-progress" class="patrol-progress" aria-label="Route checkpoint progress" hidden></section><section id="walk-diagnostics" class="walk-diagnostics" hidden></section><section id="arm-progress" class="arm-progress" aria-label="Parcel and joint state" hidden></section><div class="telemetry"><div><span>LIGHT DIRECTION</span><strong id="pointer-value">0.0<em>°</em></strong><small id="pointer-target">target 60°</small></div><div><span>TILT SERVO</span><strong id="scanner-value">90.0<em>°</em></strong><small id="scanner-target">target 120°</small></div><div><span>SIMULATED TIME</span><strong id="time-value">0.00<em>s</em></strong><small>50 ticks / second</small></div></div></section>
-<section id="code-panel" class="code-panel" aria-label="Python editor"><div class="panel-heading"><span id="file-name" class="file-name"><i>Py</i> signal.py</span><label class="language-control">LANGUAGE <select id="language" aria-label="Programming language"><option value="python">Python</option><option value="java">Java</option></select></label></div><p class="editor-help" id="editor-help"># lines are notes. <code>await</code> waits for a robot call to return. <a href="#commands-help" data-help="commands-help">Commands & numbers</a></p><div class="experiment-tools"><div class="first-edit"><button id="find-edit">Find first edit</button><p id="next-edit"></p><a href="#hints-help" data-help="hints-help">Hints</a></div><p class="predict-line"><strong>Before Run</strong> <span id="predict-prompt"></span></p></div><div class="editor-wrap"><pre id="line-numbers" aria-hidden="true"></pre><div class="editor-surface"><div id="execution-line" class="execution-line" hidden aria-hidden="true"></div><pre class="code-highlight" aria-hidden="true"><code id="highlighted-code"></code></pre><textarea id="code" aria-label="Python code" aria-describedby="editor-shortcuts" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off"></textarea></div></div><p id="editor-shortcuts" class="editor-shortcuts">Tab: indent · Shift+Tab: unindent · Esc, then Tab: leave editor</p><div class="editor-footer"><span id="draft-status">Draft saved on this device</span><button id="restore">${icons.reset} Restore example</button><button id="return-draft" hidden>Return to my draft</button></div><div class="execution-controls" role="group" aria-label="Execution playback"><label>Speed <select id="execution-speed" aria-label="Execution speed"><option value="0.25">0.25× · slowest</option><option value="0.5" selected>0.5× · slow</option><option value="1">1× · normal</option><option value="2">2× · fast</option></select></label><button id="pause" disabled>Pause</button><button id="step" disabled>Step one line</button><p id="execution-status" role="status" aria-live="polite">Follow code and robot together. Pause to inspect, then Step one line.</p><small>Step finishes one source line. A wait line moves the robot; setting a motor or joint alone does not. Practice playback ends after 5 minutes, including Pause.</small></div><div class="run-bar"><button id="run" class="primary">${icons.play} Run code <kbd>⌘ ↵</kbd></button><button id="stop" disabled>${icons.stop} Stop</button><button id="reset" aria-label="Reset robot">${icons.reset} Reset</button></div><details id="output-panel"><summary class="console-heading"><span>Console output</span><span id="runtime-label">Printed messages and errors</span><b>+</b></summary><pre id="console" tabindex="0" aria-label="Python console">Your print() output will appear here.</pre></details></section>
+<div class="component-label servo-label" id="servo-label"><strong>2 · SERVO</strong><span>Joint tilts lamp up / down</span><code>servo(degrees)</code></div><div class="component-label gripper-label" id="gripper-label" hidden><strong>3 · GRIPPER</strong><span>Opens / closes the jaws</span><code>grip(millimetres)</code></div><div class="camera-tools"><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-out" aria-label="Zoom out">−</button><button id="top-view" aria-label="Top view">${icons.cube}</button><button id="view-reset" aria-label="Reset camera">${icons.reset}</button></div><div class="scene-caption">DRAG TO ORBIT <span>·</span> SCROLL TO ZOOM <span>·</span> RIGHT-DRAG TO PAN</div></div><p class="motion-key"><code>motor</code> turns the tower + pointer. <code>servo</code> tilts the lamp.<br><code>wait(ticks)</code> lets both movements advance. <code>motor(0)</code> stops the turn.</p><div id="crew-status" class="crew-status" role="status" aria-live="polite">${missions.beacon.waiting}</div><section id="patrol-progress" class="patrol-progress" aria-label="Route checkpoint progress" hidden></section><details id="walk-tools" hidden><summary>Explore foot balance</summary><section id="walk-diagnostics" class="walk-diagnostics"></section></details><section id="arm-progress" class="arm-progress" aria-label="Parcel and joint state" hidden></section><div class="telemetry"><div><span>LIGHT DIRECTION</span><strong id="pointer-value">0.0<em>°</em></strong><small id="pointer-target">target 60°</small></div><div><span>TILT SERVO</span><strong id="scanner-value">90.0<em>°</em></strong><small id="scanner-target">target 120°</small></div><div><span>SIMULATED TIME</span><strong id="time-value">0.00<em>s</em></strong><small>50 ticks / second</small></div></div></section>
+<section id="code-panel" class="code-panel" aria-label="Python editor"><div class="panel-heading"><span id="file-name" class="file-name"><i>Py</i> signal.py</span><label class="language-control">LANGUAGE <select id="language" aria-label="Programming language"><option value="python">Python</option><option value="java">Java</option></select></label></div><p class="editor-help" id="editor-help"># lines are notes. <code>await</code> waits for a robot call to return. <a href="#commands-help" data-help="commands-help">Commands & numbers</a></p><div class="experiment-tools"><div class="first-edit"><button id="find-edit">Find first edit</button><p id="next-edit"></p><button id="walk-start-simple" hidden>Try one step</button><a href="#hints-help" data-help="hints-help">Hints</a></div><p class="predict-line"><strong>Before Run</strong> <span id="predict-prompt"></span></p></div><div class="editor-wrap"><pre id="line-numbers" aria-hidden="true"></pre><div class="editor-surface"><div id="execution-line" class="execution-line" hidden aria-hidden="true"></div><pre class="code-highlight" aria-hidden="true"><code id="highlighted-code"></code></pre><textarea id="code" aria-label="Python code" aria-describedby="editor-shortcuts" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off"></textarea></div></div><p id="editor-shortcuts" class="editor-shortcuts">Tab: indent · Shift+Tab: unindent · Esc, then Tab: leave editor</p><div class="editor-footer"><span id="draft-status">Draft saved on this device</span><button id="restore">${icons.reset} Restore example</button><button id="return-draft" hidden>Return to my draft</button></div><div class="execution-controls" role="group" aria-label="Execution playback"><label>Speed <select id="execution-speed" aria-label="Execution speed"><option value="0.25">0.25× · slowest</option><option value="0.5" selected>0.5× · slow</option><option value="1">1× · normal</option><option value="2">2× · fast</option></select></label><button id="pause" disabled>Pause</button><button id="step" disabled>Step one line</button><p id="execution-status" role="status" aria-live="polite">Follow code and robot together. Pause to inspect, then Step one line.</p><small>Step finishes one source line. A wait line moves the robot; setting a motor or joint alone does not. Practice playback ends after 5 minutes, including Pause.</small></div><div class="run-bar"><button id="run" class="primary">${icons.play} Run code <kbd>⌘ ↵</kbd></button><button id="stop" disabled>${icons.stop} Stop</button><button id="reset" aria-label="Reset robot">${icons.reset} Reset</button></div><details id="output-panel"><summary class="console-heading"><span>Console output</span><span id="runtime-label">Printed messages and errors</span><b>+</b></summary><pre id="console" tabindex="0" aria-label="Python console">Your print() output will appear here.</pre></details></section>
 </div>
-<section id="feedback" class="feedback" role="status" aria-live="polite"><div class="feedback-icon">↗</div><div class="feedback-copy"><p id="result-label" hidden>✓ Challenge complete</p><h2 id="feedback-title">Ready to run</h2><p id="feedback-text"></p><div id="run-explanation" hidden><p id="run-observation"></p><h3>Why it worked</h3><p id="run-reason"></p><small>From the last run · editing your draft does not change this result.</small></div></div><span id="status-pill">READY</span></section>
+<section id="feedback" class="feedback" role="status" aria-live="polite"><div class="feedback-icon">↗</div><div class="feedback-copy"><p id="result-label" hidden>✓ Challenge complete</p><h2 id="feedback-title">Ready to run</h2><p id="feedback-text"></p><button id="walk-continue" class="walk-continue" hidden></button><div id="run-explanation" hidden><p id="run-observation"></p><h3>Why it worked</h3><p id="run-reason"></p><small>From the last run · editing your draft does not change this result.</small></div></div><span id="status-pill">READY</span></section>
 <div id="run-followup" hidden><p id="reflect-prompt"></p><div class="next-actions"><p id="next-help"></p><button id="next-rescue" disabled>Next rescue →</button></div></div>
 <section id="play-guide" class="help-hub" aria-labelledby="help-title"><h2 id="help-title">Help when you need it</h2><details id="hints-help" class="support-section"><summary>Hints <span>Find your next edit</span><b>+</b></summary><div id="hints-content"></div></details><details id="commands-help" class="support-section"><summary>Commands & numbers <span>Understand the code</span><b>+</b></summary>
 <section id="value-guide" class="value-guide" aria-labelledby="value-title"><h3 id="value-title">What does each value do?</h3><div class="value-cards"><article><h3><code>motor(0.5)</code> · turning power</h3><p><strong>Allowed: −1 to 1, including both ends.</strong> Decimals work. Positive turns right; negative turns left; 0 stops.</p><p>0.5 means half power: 30° each simulated second. 1 means full power: 60° each second. Power chooses speed and direction, not a destination angle.</p></article><article><h3><code>servo(120)</code> · tilt position</h3><p><strong>Allowed: 0° to 180°, including both ends.</strong> Decimals work. 90° is level, 120° points 30° up, and 60° points 30° down.</p><p>This sets the angle to move toward. The head moves as time advances with <code>wait</code>.</p></article><article><h3><code>wait(turn_ticks)</code> · movement time</h3><p><strong>Allowed: 1 to 600 whole ticks per call.</strong> A tick is one small step of the simulation: 0.02 seconds.</p><p>50 ticks = 1 second. 100 = 2 seconds. 600 = 12 seconds. <code>turn_ticks = 50</code> stores that count in a variable; <code>wait(turn_ticks)</code> uses it.</p></article></div><div class="range-notes"><p><strong>Outside the range?</strong> <code>motor(2)</code>, <code>servo(200)</code> or <code>wait(0)</code> stops the run with an error. A fraction such as <code>wait(2.5)</code> also fails. Your draft stays; fix the value and Run again. The robot checks ranges when you call a command. Python also checks types at runtime; Java checks declared types during compilation. In Java, waitTicks takes an int (a whole number).</p><p><strong>Valid numbers can still miss.</strong> That is an experiment, not a code error. The direction dial has travel stops at −150° and 150°; reaching a stop clamps movement instead of raising a range error. Stop the motor with <code>motor(0)</code>. A run also stops if it exceeds 30 simulated seconds or its runtime limits.</p><p><strong>Reading and printing:</strong> <code>angle()</code> reads the light’s current direction. <code>round</code> rounds that reading to a whole degree for display; <code>print</code> writes it in the console. These do not move the robot.</p></div></section>
@@ -92,7 +93,24 @@ function experimentFor(lang=language,id=lesson):Experiment {
   if(!experiments.has(key)){let raw=null;try{raw=localStorage.getItem(key+'.experiment');}catch{}experiments.set(key,readExperiment(raw,source,id));}
   return experiments.get(key)!;
 }
-function renderCoach(){renderTeaching(lesson,language);el('return-draft').hidden=!experimentFor().previous;renderAccess();}
+function beginnerGuide(){
+  const beginner=lesson==='walk-route';
+  const unchangedCount=code.value.replace(/(walk_forward|Robot\.walkForward)\(\d+\)/,'$1(1)');
+  const warmup=beginner&&unchangedCount===getLesson('walk-route').starters[language];
+  document.documentElement.classList.toggle('walking-first-steps',warmup);
+  el('walk-start-simple').hidden=!beginner||!/^\s*(?:int )?approach\s*=/m.test(code.value);
+  if(!beginner)return;
+  const first=code.value===getLesson('walk-route').starters[language];
+  document.querySelector('.mission-copy h2')!.textContent=warmup?(first?'Take one step':'Walk to the stripe'):'Walk to the crew';
+  el('mission-job').textContent=warmup?'Carry the crate toward the crew. The yellow stripe is your first stop.':missions[selected].job;
+  el('next-edit').textContent=first?'Press Run code to take one step.':'Run your code and watch where Relay stops.';
+}
+function renderCoach(){
+  renderTeaching(lesson,language);
+  el('find-edit').textContent=lesson==='walk-route'?'Find step count':'Find first edit';
+  beginnerGuide();
+  el('return-draft').hidden=!experimentFor().previous;renderAccess();
+}
 
 let language: Language = 'python';
 let draftPrefix = 'robolab.s01';
@@ -182,7 +200,7 @@ function updatePractice() {
     el('practice-current').textContent=levelNames[lesson]+' · '+missions[selected].location;
     el('practice-progress').textContent=count+' of '+locationOrder.length+(signedIn?' loads checked':' loads passed this visit');
     el('next-help').textContent='Compare the weight and contacts in the other load case.';
-    el('run-followup').hidden=status!=='finished';el('reflect-prompt').hidden=status!=='finished';
+    el('run-followup').hidden=status!=='finished'||(lesson==='walk-route'&&!success);el('reflect-prompt').hidden=status!=='finished';
     el('next-lesson').hidden=true;next.textContent='Try the other load →';
     return;
   }
@@ -222,9 +240,11 @@ function renderAccess() {
 function feedback(title: string, text: string, kind = '') {
   el('result-label').hidden = kind !== 'success';
   el('run-explanation').hidden = true;
+  el('walk-continue').hidden=true;
   el('feedback-title').textContent = title; el('feedback-text').textContent = text; el('feedback').className = `feedback ${kind}`;
 }
 function saveDraft() {
+  beginnerGuide();
   highlight(language);
   el('line-numbers').textContent = code.value.split('\n').map((_, i) => i + 1).join('\n');
   if(locked()){el('draft-status').textContent='Preview · your saved draft is unchanged';return;}
@@ -253,7 +273,7 @@ function setStatus(next: RunStatus, detail?: string) {
   const name = language==='java'?'Java':'Python';
   el('runtime-label').textContent = ({ loading: language==='java'?'Compiling real Java…':'Loading real Python…', running: `${name} is running`, finished: 'Code finished running', stopped: language==='java'?'Program stopped':'Worker stopped', error: 'Program stopped' })[next];
   if (next === 'loading') feedback(language==='java'?'Compiling Java…':'Loading Python…', 'You can Stop at any time.');
-  if (next === 'running') feedback('Running your code…', isWalkingLevel(lesson)?'Watch the planted feet, weight and turn position.':lesson==='L04'?'Watch the actual joints and parcel.':lesson==='L03'?'Watch each stop and steady hold.':'Watch where the beam stops.');
+  if (next === 'running') feedback('Running your code…', lesson==='walk-route'?'Watch how far Relay walks.':isWalkingLevel(lesson)?'Watch the planted feet, weight and turn position.':lesson==='L04'?'Watch the actual joints and parcel.':lesson==='L03'?'Watch each stop and steady hold.':'Watch where the beam stops.');
   if (next === 'finished') {
     const worked=el<HTMLButtonElement>('show-solution');if(worked){worked.disabled=false;el('worked-availability').hidden=true;}
     const target=displayTarget();
@@ -261,7 +281,16 @@ function setStatus(next: RunStatus, detail?: string) {
     if (success) completedLocations.add(target);
     if(state.walking){
       const w=state.walking,turn=w.turnAt?'Turn began at ('+w.turnAt.x.toFixed(1)+', '+w.turnAt.y.toFixed(1)+') cm. ':'No turn recorded. ';
-      feedback(success?'Supplies delivered to the crew!':w.failure?'Relay stopped before delivery.':'The crew is still waiting.',turn+(w.failure||(!success?'Finish in the delivery square with all feet planted and call stop.':'')),success?'success':'try-again');
+      if(lesson==='walk-route'&&!success){
+        const result=beginnerFeedback(w);
+        feedback(result.title,result.text,w.failure?'try-again':'');
+        if(!w.failure&&w.center.x>0)el('next-edit').textContent=w.turnAt?'Find the step count after the turn.':w.center.x===16?'Open the turning example to continue.':'Find the step count and try 4.';
+      }else feedback(success?'Supplies delivered to the crew!':w.failure?'Relay stopped before delivery.':'The crew is still waiting.',turn+(w.failure||(!success?'Finish in the delivery square with all feet planted and call stop.':'')),success?'success':'try-again');
+      const stripe=lesson==='walk-route'&&!w.failure&&!w.turnAt&&w.center.x===16;
+      if(stripe||(success&&(lesson==='walk-route'||lesson==='walk-turn'))){
+        el('walk-continue').textContent=stripe?'Open turning example':lesson==='walk-route'?'Try Intermediate':'Try Advanced';
+        el('walk-continue').hidden=false;
+      }
     }
     else if(lesson==='L04'){const miss=armFailure(state.arm!);feedback(success?'Parcel delivered. The worker can finish!':miss.title,success?'':miss.text,success?'success':'try-again');}
     else if(lesson==='L03'){const miss=patrolFailure(state,selected);feedback(success?'Route ready. Rangers can set out!':miss.title,success?'':miss.text,success?'success':'try-again');}
@@ -361,23 +390,37 @@ el('execution-speed').onchange = () => runner?.setSpeed(Number(el<HTMLSelectElem
 el('run').onclick = ()=>run();
 el('stop').onclick = () => runner?.stop();
 el('reset').onclick = () => {if(!locked())reset();};
+el('walk-start-simple').onclick=()=>el('restore').click();
 el('restore').onclick = () => {
   if(locked())return;
   const experiment=experimentFor();
   // Repeated Restore clicks must not overwrite the student's return copy.
   if(!experiment.previous)experiment.previous={source:code.value,target:selected};
   reset();code.value=starters[language];saveDraft();renderCoach();
-  feedback('Example restored. Your draft has a return copy.', 'The example was written for the first challenge. Your selected challenge stays; compare the two before running. Return to my draft restores your saved code and challenge.');
+  if(lesson==='walk-route')feedback('One-step example ready.', 'Press Run code. You can return to your saved draft.');
+  else feedback('Example restored. Your draft has a return copy.', 'The example was written for the first challenge. Your selected challenge stays; compare the two before running. Return to my draft restores your saved code and challenge.');
 };
 el('return-draft').onclick=()=>{
   if(locked())return;
   const experiment=experimentFor(),previous=experiment.previous;if(!previous)return;
-  reset();selected=previous.target;state=initialState(selected);code.value=previous.source;delete experiment.previous;saveDraft();lessonUI();languageUI();renderCoach();showState();
+  reset();selected=previous.target;state=initialState(selected);code.value=previous.source;experiment.previous=experiment.beforeWarmup;delete experiment.beforeWarmup;saveDraft();lessonUI();languageUI();renderCoach();showState();
   feedback('Your draft and challenge are back.', 'Predict from this code before running again.');
 };
 el('find-edit').onclick=()=>{
   if(locked())return;
-  const pattern=lesson==='walk-route'?/^(?:[ \t]*int )?[ \t]*approach =/m:lesson==='walk-turn'?/^[ \t]*(?:static void turnLeft|async def turn_left)/m:lesson==='walk-adapt'?/^[ \t]*(?:if \(offset|if offset)/m:lesson==='L01'?/^(?:\s*int )?\s*turn_ticks\s*=/m:lesson==='L02'?/^\s*if[ (]/m:lesson==='L04'?/^(?:\s*int )?\s*lift_ticks\s*=/m:/^(?:\s*int )?\s*repeats\s*=/m;
+  if(lesson==='walk-route'){
+    const calls=[...code.value.matchAll(/^[ \t]*(?:await walk_forward|Robot\.walkForward)\(\s*(\d+)\s*\)/gm)];
+    const legacy=/^[ \t]*(?:int )?approach\s*=\s*(\d+)/m.exec(code.value);
+    const early=state.walking?.turnAt&&state.walking.turnAt.x!==16;
+    const chosen=legacy??(early?calls[0]:calls.at(-1));
+    if(chosen){
+      const pos=chosen.index!+chosen[0].lastIndexOf(chosen[1]);
+      code.focus();code.setSelectionRange(pos,pos+chosen[1].length);
+      code.scrollTop=Math.max(0,(code.value.slice(0,pos).split('\n').length-3)*parseFloat(getComputedStyle(code).lineHeight));
+      code.dispatchEvent(new Event('scroll'));return;
+    }
+  }
+  const pattern=lesson==='walk-turn'?/^[ \t]*(?:static void turnLeft|async def turn_left)/m:lesson==='walk-adapt'?/^[ \t]*(?:if \(offset|if offset)/m:lesson==='L01'?/^(?:\s*int )?\s*turn_ticks\s*=/m:lesson==='L02'?/^\s*if[ (]/m:lesson==='L04'?/^(?:\s*int )?\s*lift_ticks\s*=/m:/^(?:\s*int )?\s*repeats\s*=/m;
   const match=pattern.exec(code.value);code.focus();
   if(match){const start=match.index+match[0].search(/\S/);code.setSelectionRange(start,code.value.indexOf('\n',start)<0?code.value.length:code.value.indexOf('\n',start));code.scrollTop=Math.max(0,(code.value.slice(0,start).split('\n').length-3)*parseFloat(getComputedStyle(code).lineHeight));code.dispatchEvent(new Event('scroll'));}
   else feedback('This draft uses a different structure.', 'Find the value or condition you want to test in your code; your draft is unchanged.');
@@ -405,6 +448,17 @@ const firstMotion=document.querySelector('.motion-key')!.innerHTML;
 const firstIntro=document.querySelector('.intro')!.innerHTML;
 const firstWorld=document.querySelector('.real-world')!.innerHTML;
 const firstValues=el('value-guide').innerHTML;
+el('walk-continue').onclick=()=>{
+  if(status!=='finished'||checkActive)return;
+  if(success){selectLesson(lesson==='walk-turn'?'walk-adapt':'walk-turn');return;}
+  const w=state.walking;
+  if(lesson!=='walk-route'||!w||w.failure||w.turnAt||w.center.x!==16)return;
+  const experiment=experimentFor();
+  if(experiment.previous&&!experiment.beforeWarmup)experiment.beforeWarmup=experiment.previous;
+  experiment.previous={source:code.value,target:selected};
+  reset();code.value=beginnerTurnExample(language);saveDraft();renderCoach();
+  feedback('Try the turn.', 'Press Run code. Watch where Relay stops after it turns left.');
+};
 const firstInstruction=document.querySelector('.mission-instruction')!.innerHTML;
 const nextMission=document.createElement('button');nextMission.id='next-lesson';nextMission.textContent='Mission 2: Read, then choose →';nextMission.disabled=true;document.querySelector('.practice-nav')!.append(nextMission);nextMission.onclick=()=>{const next=getLesson(lesson).next;if(next&&access().complete)selectLesson(next);};
 function lessonUI(){
@@ -414,8 +468,9 @@ function lessonUI(){
   const menu=document.getElementById('labs-level') as HTMLSelectElement|null;
   if(menu)menu.value=walk?lesson:'';
   if(state.walking){diagnostics.clear();diagnostics.add(state.walking,null);}
-  el('walk-actions').hidden=!walk;el('walk-copy').hidden=lesson!=='walk-turn';el('walk-pair').hidden=lesson!=='walk-adapt';el('walk-diagnostics').hidden=!walk;
+  el('walk-actions').hidden=!walk;el('walk-copy').hidden=lesson!=='walk-turn';el('walk-pair').hidden=lesson!=='walk-adapt';el('walk-tools').hidden=!walk;el<HTMLDetailsElement>('walk-tools').open=walk&&lesson!=='walk-route';
   el('walk-actions').hidden=!walk||lesson==='walk-route';
+  el('restore').innerHTML=icons.reset+(lesson==='walk-route'?' Restore one-step example':' Restore example');
   const caption=document.querySelector('.execution-controls small')!;
   caption.textContent=walk?'Step finishes one source line, including its walking motion. Pause to inspect a contact. Practice playback ends after 5 minutes.':'Step finishes one source line. A wait line moves the robot; setting a motor or joint alone does not. Practice playback ends after 5 minutes, including Pause.';
   if(isWalkingLevel(lesson)){
