@@ -365,3 +365,6 @@ h1 {font-size:30px;line-height:1.2;letter-spacing:-1px;margin:6px 0 0;}
 .curriculum-labs img {display:block;width:100%;height:auto;border-radius:.3rem;}
 .curriculum-labs h3,.curriculum-labs h4,.curriculum-labs p {margin:.4rem 0;}
 @media(max-width:600px){.curriculum-labs{grid-template-columns:1fr;}}
+
+.walk-event-label {display:flex;align-items:center;gap:.5rem;margin-top:.5rem;font-weight:600;}
+#walk-events {font-size:.78rem;line-height:1.5;}

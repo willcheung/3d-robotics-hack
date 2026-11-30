@@ -26,6 +26,9 @@ for(const lang of ['python','java'] as const)test('Walking Lab '+lang+' route, t
     if(id==='walk-turn'){
       await page.locator('#walk-diagnostics details').evaluate((d:HTMLDetailsElement)=>d.open=true);
       await expect(page.locator('#walk-timeline path')).toHaveCount(4);
+      await expect(page.locator('#walk-events')).toContainText('8.40 s lifted');
+      await page.locator('#walk-event-leg').selectOption('1');await expect(page.locator('#walk-events')).toContainText('landed');
+      await page.locator('#walk-event-leg').selectOption('0');
       await mkdir(screenshots,{recursive:true});
       await page.locator('#walk-diagnostics').screenshot({path:screenshots+'/contacts-'+lang+'.png'});
     }

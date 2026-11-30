@@ -14,13 +14,13 @@ async function fixture(){
  const enqueue=async(message,options)=>{if(queueDown)throw Error('queue down');jobs.push({message,options});};
  const service=onboardingService({store,password,appOrigin:origin,weeklyEnabled:true,now:()=>time,enqueue,mail:{enabled:true,send:async message=>{if(mailDown)throw Error('mail down');if(!messages.some(m=>m.id===message.id))messages.push(message);return {id:'fixture-mail'};}}});
  await service.preferences(parent,{notifyWeekly:true});
- const activity=()=>update(store,familyPath(parent.familyId),f=>{f.profiles[1].activity={[week]:18};f.profiles[1].completed=['beacon','farther','reverse'];f.profiles[1].missionCompleted={L01:'2026-10-10T18:00:00Z'};f.profiles[2].activity={[week]:2};return {value:f};});
+ const activity=()=>update(store,familyPath(parent.familyId),f=>{f.profiles[1].activity={[week]:18};f.profiles[1].completed=['beacon','farther','reverse'];f.profiles[1].missionCompleted={L01:'2026-10-10T18:00:00Z','walk-adapt':'2026-10-10T18:00:00Z'};f.profiles[2].activity={[week]:2};return {value:f};});
  return {store,parent,children,service,messages,jobs,enqueue,activity,advance:ms=>time+=ms,queueDown:b=>queueDown=b,mailDown:b=>mailDown=b,now:()=>time};
 }
 test('weekly digest uses durable activity and first-completion dates, all children and one receipt',async()=>{
  const f=await fixture();await f.activity();f.advance(28*3600000);
  await Promise.all([f.service.weekly(f.parent.familyId,week),f.service.weekly(f.parent.familyId,week)]);const job=f.jobs.find(j=>j.message.eventId)?.message;await f.service.deliver(job);await f.service.deliver(job);await f.service.weekly(f.parent.familyId,week);
- assert.equal(f.messages.length,1);const message=f.messages[0];assert.match(message.text,/Pilot A ran code 18 times/);assert.match(message.text,/Pilot B ran code 2 times/);assert.match(message.text,/Pilot A completed Mission 1/);assert.ok(!message.text.includes('PRIVATE STUDENT SOURCE'));assert.ok(!message.text.includes('Student code:'));assert.equal((await current(f.store,f.children[0])).profile.history.length,0);
+ assert.equal(f.messages.length,1);const message=f.messages[0];assert.match(message.text,/Pilot A ran code 18 times/);assert.match(message.text,/Pilot B ran code 2 times/);assert.match(message.text,/Pilot A completed Mission 1 and Walking Lab Advanced/);assert.ok(!message.text.includes('PRIVATE STUDENT SOURCE'));assert.ok(!message.text.includes('Student code:'));assert.equal((await current(f.store,f.children[0])).profile.history.length,0);
  const {family,profile}=await current(f.store,f.parent);assert.equal(onboardingView(family,profile).notifyWeekly,true);assert.equal(onboardingView(family,family.profiles[1]).notifyWeekly,undefined);
  await assert.rejects(f.service.preferences(f.children[0],{notifyWeekly:false}),e=>e.status===403);
 });

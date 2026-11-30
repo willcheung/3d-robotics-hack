@@ -35,7 +35,7 @@ export function walkLanguage(java:boolean){
 }
 type Frame={w:WalkState;line:number|null};
 export function walkingDiagnostics(panel:HTMLElement,preview:(w:WalkState)=>void){
-  panel.innerHTML=`<h3>Balance &amp; foot contact</h3><div class="walk-diag-grid"><svg id="walk-balance" role="img" aria-label="Top-down deck, support polygon, feet and weight" viewBox="-9 -21 34 31"></svg><div><p id="walk-sample"></p><p>Solid area = planted support. Cross = combined weight. Open circle = raised foot.</p><div class="walk-inspect"><button id="walk-stable" disabled>Last stable</button><button id="walk-unstable" disabled>First unstable</button><button id="walk-live" hidden>Latest</button></div><code id="walk-line"></code></div></div><details><summary>Leg inspector &amp; timeline</summary><table><thead><tr><th>Leg</th><th>Contact</th><th>Hip °<br>goal / actual</th><th>Knee °<br>goal / actual</th></tr></thead><tbody id="walk-joints"></tbody></table><svg id="walk-timeline" role="img" aria-label="Planted intervals for FL, FR, RL and RR against simulated time" viewBox="0 0 300 45"></svg><small>Bars show contact from start to the displayed sample. Gaps show lifts.</small></details>`;
+  panel.innerHTML=`<h3>Balance &amp; foot contact</h3><div class="walk-diag-grid"><svg id="walk-balance" role="img" aria-label="Top-down deck, support polygon, feet and weight" viewBox="-9 -21 34 31"></svg><div><p id="walk-sample"></p><p>Solid area = planted support. Cross = combined weight. Open circle = raised foot.</p><div class="walk-inspect"><button id="walk-stable" disabled>Last stable</button><button id="walk-unstable" disabled>First unstable</button><button id="walk-live" hidden>Latest</button></div><code id="walk-line"></code></div></div><details><summary>Leg inspector &amp; timeline</summary><table><thead><tr><th>Leg</th><th>Contact</th><th>Hip °<br>goal / actual</th><th>Knee °<br>goal / actual</th></tr></thead><tbody id="walk-joints"></tbody></table><svg id="walk-timeline" role="img" aria-label="Planted intervals for FL, FR, RL and RR against simulated time" viewBox="0 0 300 56"></svg><small>Bars show contact from start to the displayed sample. Gaps show lifts.</small><label class="walk-event-label">Foot events <select id="walk-event-leg">${legs.map((leg,i)=>`<option value="${i}">${leg.tag} · ${leg.name}</option>`).join('')}</select></label><p id="walk-events"></p></details>`;
   let frames:Frame[]=[],source='',inspecting=false;
   function paint({w,line}:Frame,index:number){
     const p=weight(w),poly=support(w);
@@ -55,7 +55,15 @@ export function walkingDiagnostics(panel:HTMLElement,preview:(w:WalkState)=>void
         }
         if(start!==null)path+=`M${20+start/end*278} ${5+i*11}H298`;
         return `<text x="0" y="${8+i*11}" font-size="9">${leg.tag}</text><path d="${path}" stroke="${leg.color}" stroke-width="5"/>`;
-      }).join('');
+      }).join('')+`<text x="20" y="54" font-size="7">0 s</text><text x="298" y="54" text-anchor="end" font-size="7">${(w.ticks*.02).toFixed(2)} s</text>`;
+      const foot=Number((el('walk-event-leg') as HTMLSelectElement).value);
+      const events=['0.00 s planted'];
+      for(let n=1;n<=index;n++){
+        const frame=frames[n].w;
+        if(frame.feet[foot].contact!==frames[n-1].w.feet[foot].contact)
+          events.push((frame.ticks*.02).toFixed(2)+' s '+(frame.feet[foot].contact?'landed':'lifted'));
+      }
+      el('walk-events').textContent=events.join(' · ');
     }
   }
   let shown=0;
@@ -64,6 +72,7 @@ export function walkingDiagnostics(panel:HTMLElement,preview:(w:WalkState)=>void
   const stable=el('walk-stable') as HTMLButtonElement,unstable=el('walk-unstable') as HTMLButtonElement;
   stable.onclick=()=>inspect(Math.max(0,frames.length-2));unstable.onclick=()=>inspect(frames.length-1);
   el('walk-live').onclick=()=>{inspecting=false;el('walk-live').hidden=true;display(frames.length-1);};
+  el('walk-event-leg').onchange=()=>{if(frames[shown])paint(frames[shown],shown);};
   panel.querySelector('details')!.ontoggle=()=>{if(frames[shown])paint(frames[shown],shown);};
   return {
     save(){return {frames:frames.slice(),source};},
@@ -72,7 +81,7 @@ export function walkingDiagnostics(panel:HTMLElement,preview:(w:WalkState)=>void
       stable.disabled=unstable.disabled=!frames.at(-1)?.w.failure;
       if(frames.length)display(frames.length-1);
     },
-    clear(text=''){for(const id of ['walk-balance','walk-sample','walk-line','walk-joints','walk-timeline'])el(id).replaceChildren();source=text;frames=[];shown=0;inspecting=false;stable.disabled=unstable.disabled=true;el('walk-live').hidden=true;},
+    clear(text=''){for(const id of ['walk-balance','walk-sample','walk-line','walk-joints','walk-timeline','walk-events'])el(id).replaceChildren();source=text;frames=[];shown=0;inspecting=false;stable.disabled=unstable.disabled=true;el('walk-live').hidden=true;},
     add(w:WalkState,line:number|null){
       if(!frames.length||frames.at(-1)!.w.ticks!==w.ticks)frames.push({w,line});
       if(w.failure)stable.disabled=unstable.disabled=false;
