@@ -17,4 +17,3 @@ class Board {
     static int memory() { return call("winnerMemory", null); }
     static void output(int value) { call("driveOutput", value); }
 }
-

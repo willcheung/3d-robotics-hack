@@ -33,4 +33,3 @@ test('practice accepts only board operations with valid pins and outputs',()=>{
   assert.throws(()=>parseMessage(message));assert.deepEqual(parseMessage(message,true),message);
   assert.throws(()=>new CircuitReplay('light',2,[1]).command({op:'driveOutput',value:2}),/D8/);
 });
-

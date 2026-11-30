@@ -35,4 +35,3 @@ ${body}
 }
 ${boardJava}`;
 }
-

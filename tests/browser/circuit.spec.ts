@@ -67,7 +67,7 @@ for(const lang of ['python','java'] as const){
 test('narrow touch controls, two touch points, parts and replay remain reachable',async({browser,baseURL})=>{
   const ctx=await browser.newContext({baseURL,viewport:{width:390,height:844},hasTouch:true,isMobile:true});
   try{
-    const page=await ctx.newPage();await page.goto('/');await page.locator('.demo-line .blue').tap();await page.locator('.demo-line .red').tap();await shoot(page,'homepage-narrow');await page.locator('#open-circuit').tap();
+    const page=await ctx.newPage();await page.goto('/');await page.getByRole('navigation',{name:'Jump to a lab'}).getByText('Circuit Lab').tap();await expect(page.locator('#circuit-card')).toBeInViewport();await page.locator('.demo-line .blue').tap();await page.locator('.demo-line .red').tap();await shoot(page,'homepage-narrow');await page.locator('#open-circuit').tap();
     const diagram=await page.locator('.board-stage').boundingBox(),art=await page.locator('.board-stage svg').boundingBox();expect(art!.y+art!.height).toBeLessThanOrEqual(diagram!.y+diagram!.height+1);
     await page.getByRole('button',{name:'ATmega328P',exact:true}).tap();await expect(page.locator('#part-note')).toContainText('microcontroller');
     await page.getByRole('button',{name:'5V and GND'}).tap();await expect(page.locator('#part-note')).toContainText('10 kΩ');
@@ -90,4 +90,3 @@ test('shared device continues each profile’s own lab and preserves locked cour
   await page.goto('/');await page.locator('#continue').click();await expect(page.locator('html')).toHaveAttribute('data-profile','review-b');await expect(page.locator('#target')).toHaveValue('reverse');await expect(page.locator('#code')).toHaveValue('// private rescue');
   owner='review-a';await page.goto('/');await page.locator('#continue').click();await expect(page.locator('#rule')).toHaveValue('// private circuit');await expect(page.locator('#rule-lang')).toHaveValue('java');
 });
-

@@ -33,4 +33,3 @@ export function boardView(two:boolean,wire:Wire) {
   ${two?'<g class="board-button red" data-switch="2" tabindex="0" role="button" aria-label="Red board switch"><rect x="346" y="155" width="42" height="40" rx="5" fill="#24313a" stroke="#d9a19b"/><circle cx="367" cy="174" r="12" fill="#b45b50"/><text x="367" y="213" text-anchor="middle">D4</text></g>':''}
   </svg>`;
 }
-

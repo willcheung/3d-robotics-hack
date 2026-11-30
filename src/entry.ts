@@ -9,4 +9,3 @@ const screens = {
 };
 const selectedScreen = accountEntry || lab==='robot' ? 'robot' : lab==='circuit' ? 'circuit' : 'home';
 void screens[selectedScreen]();
-

@@ -46,4 +46,3 @@ export function bindSwitches(root:HTMLElement, onSample:(sample:Sample)=>void, i
     root.removeEventListener('click',click);window.removeEventListener('keydown',key);window.removeEventListener('keyup',key);window.removeEventListener('blur',release);
   }};
 }
-

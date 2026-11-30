@@ -45,4 +45,3 @@ export async function activeProfile():Promise<string|null> {
   return data.profile.id;
 }
 export const brand = '<a class="lab-brand" href="/" aria-label="RoboLab home"><img src="/favicon.svg" alt="">Robo<span>Lab</span></a>';
-

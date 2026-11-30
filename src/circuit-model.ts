@@ -96,4 +96,3 @@ export function starterPreview(experiment: ExperimentId, wire: Wire, tape: reado
   }
   return board.rows;
 }
-

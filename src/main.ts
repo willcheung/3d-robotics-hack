@@ -2,6 +2,7 @@ import './style.css';
 import {remember,langOf,readLocal,placeUrl} from './lab-navigation.ts';
 const entry = new URLSearchParams(location.search);
 let entryPending = true;
+let openingAccount = entry.get('account')==='1';
 let identityReady = import.meta.env.VITE_HOSTED !== '1';
 function syncLocation(){
   if(entryPending)return;
@@ -221,7 +222,7 @@ function saveDraft() {
   el('line-numbers').textContent = code.value.split('\n').map((_, i) => i + 1).join('\n');
   if(locked()){el('draft-status').textContent='Preview · your saved draft is unchanged';return;}
   const place={lab:'robot',exercise:lesson,lang:language,target:selected} as const;
-  if(identityReady)remember(draftPrefix,place);
+  if(identityReady && !openingAccount)remember(draftPrefix,place);
   syncLocation();
   drafts[language]=code.value;
   const experiment=experimentFor();experiment.source=code.value;experiment.target=selected;
@@ -409,6 +410,7 @@ const family=attachFamily({
   ready:()=>{
     entryPending=false;
     if(!identityReady){identityReady=true;saveDraft();}
+    if(openingAccount)el('family-open').click();
   },
   running:()=>status==='loading'||status==='running',
   checking:active=>{checkActive=active;renderAccess();},
@@ -454,5 +456,10 @@ const saved=readLocal(draftPrefix+'.lesson') as LessonId;
 const opening=openingLesson(lessonIds.includes(saved)?saved:'L01',language);
 selectLesson(opening.id,opening.target??undefined,opening.lang);
 if(import.meta.env.VITE_HOSTED!=='1'){entryPending=false;syncLocation();}
-if(entry.get('account')==='1')el('family-open').click();
+if(openingAccount){
+  if(import.meta.env.VITE_HOSTED!=='1')el('family-open').click();
+  const started=(event:Event)=>{if((event.target as Element)?.closest('main,[data-lesson]'))openingAccount=false;};
+  document.addEventListener('click',started,true);
+  document.addEventListener('input',started,true);
+}
 window.addEventListener('pagehide',()=>runner?.stop());

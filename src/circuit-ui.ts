@@ -46,9 +46,9 @@ async function openLab(){
   <section class="rule-panel"><div class="panel-title"><h2>Your rule</h2><select id="rule-lang" aria-label="Programming language"><option value="python">Python</option><option value="java">Java</option></select></div>
   <p class="rule-caption">RoboLab runs this ${lang==='java'?'Java':'Python'} code for each input on a simulated board.</p>
   <label class="file-label" for="rule">${game?'Choose the winner':'Set the D8 lamp'}</label><textarea id="rule" aria-describedby="rule-keys" aria-label="Editable rule" spellcheck="false" autocapitalize="off" wrap="off" maxlength="12000"></textarea>
-  <div class="run-controls"><button id="run-replay" class="run-button">▶ Run replay</button><button id="stop-run" disabled>Stop</button><button id="reset-board">Reset</button></div>
+  <div class="run-controls"><button id="run-replay" class="run-button">▶ Run replay</button><button id="stop-run" disabled>Stop</button><button id="reset-board" title="Clear the recording and keep your code">Reset</button></div>
   <output id="run-status" aria-live="polite"></output><pre id="diagnostics" hidden></pre>
-  <details class="rule-help"><summary>Hint &amp; code guide</summary><p>${game?'An if line checks a condition. == means “equals”. return gives the game its next winner and ends this call. pressed names the new press in this sample. BLUE and RED are single presses. A simultaneous pair is TIE. A release is NONE. winner is the point already stored, or NONE at the start. Returning a player lights their lamp.':'read(2) asks D2 for its current level. In Python, await waits for that reading. In Java, int holds a whole number. Returning 1 lights D8 and returning 0 turns it off.'}</p>
+  <details class="rule-help"><summary>Hint &amp; code guide</summary><p>${game?'An if line checks a condition. == means “equals”. return gives the game its next winner and ends this call. pressed names the new press in this sample. BLUE and RED are single presses. A simultaneous pair is TIE. A release is NONE. New round clears both lamps and the stored winner. winner is the point already stored, or NONE at the start. Returning a player lights their lamp.':'read(2) asks D2 for its current level. In Python, await waits for that reading. In Java, int holds a whole number. Returning 1 lights D8 and returning 0 turns it off.'}</p>
   <p id="rule-keys">Tab indents. Esc, then Tab leaves the editor. Ctrl or Command + Enter runs the replay.</p><p>${game?'When a winner already exists, which value could you return before looking at the new press?':ex==='wire'?'Compare the pin listed under Code read with the pin that goes HIGH. Which number in your rule chooses the socket?':'Follow Blue across the replay. Which output level follows a LOW input?'}</p>
   ${game?'<details><summary>Show a first edit</summary><p>Put this check above the two player checks. If someone already won, return that player immediately.</p><pre>'+(lang==='python'?'if winner != NONE:\n    return winner':'if (winner != NONE) {\n    return winner;\n}')+'</pre></details>':''}<button id="restore-rule">Restore starter</button><button id="undo-restore" hidden>Return to my draft</button></details>
   <small id="draft-note"></small></section></div>
@@ -145,4 +145,3 @@ async function openLab(){
   save();render();
 }
 void openLab().catch(error=>{q('app').textContent=String(error);});
-
