@@ -29,4 +29,15 @@ public final class Robot {
     public static double aperture() throws Exception { return call("aperture", null); }
     public static double holding() throws Exception { return call("holding", null); }
     public static double clock() throws Exception { return call("clock", null); }
+    public static final int FL = 0, FR = 1, RL = 2, RR = 3;
+    public static void walkForward(int steps) throws Exception { call("walkForward", (double) steps); }
+    public static void turnLeft() throws Exception { call("turnLeft", null); }
+    public static void shiftWeight(double cm) throws Exception { call("shiftWeight", cm); }
+    public static void liftFoot(int foot) throws Exception { call("liftFoot", (double) foot); }
+    public static void plantFoot(int foot) throws Exception { call("plantFoot", (double) foot); }
+    public static void pivotLeft() throws Exception { call("pivotLeft", null); }
+    public static void stop() throws Exception { call("park", null); }
+    public static double heading() throws Exception { return call("heading", null); }
+    public static double balance() throws Exception { return call("balance", null); }
+    public static double footContact(int foot) throws Exception { return call("footContact", (double) foot); }
 }

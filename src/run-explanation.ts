@@ -8,6 +8,11 @@ export function explainSuccess(state: State, selected: string): RunExplanation |
   const target = targets[selected];
   if (!reached(state, target)) return;
   const lesson = targetLesson(selected);
+  if(state.walking){
+    const w=state.walking;
+    return {observation:`Parked at (${w.body.x.toFixed(1)}, ${w.body.y.toFixed(1)}) cm · ${w.heading}° · four feet down.`,
+      reason:'Each lift left enough support beneath the combined weight. The planted feet stayed on the bridge and the final stop kept the intact crate within reach of the crew.'};
+  }
   if (lesson === 'L04') return {
     observation: `Parcel in the tray · no guard contact · joints settled · jaws ${Number(state.arm!.gap.toFixed(1))} mm open.`,
     reason: 'The gripper picked up the parcel and released it at the receiving tray. Moving the loaded arm clear of the guard made the handoff possible. Joint commands set destinations; waiting gives the joints time to reach them.',

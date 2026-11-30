@@ -1,7 +1,9 @@
+import {walkingMissions,walkingUI,walkLanguage,walkingDiagnostics} from './walking-ui.ts';
+import {isWalkingLevel,walkingLevels,levelNames,walkingTargets} from './walking-levels.ts';
 import './style.css';
 import {runValues} from './run-values.ts';
 import {chooseDraft,readDraftBase,hasPendingDraft} from './draft-sync.ts';
-import { initialState, reached, targets, lessonIds, lessonTargets, targetLesson, draftKey, type LessonId, type State } from './model.ts';
+import { initialState, reached, targets, draftLessonIds as lessonIds, lessonTargets, targetLesson, draftKey, type LessonId, type State } from './model.ts';
 import {missionAccess} from './progression.ts';
 import { Runner, type RunStatus } from './runner.ts';
 import { StationScene } from './scene.ts';
@@ -9,7 +11,6 @@ import { attachEditor } from './editor.ts';
 import { executionView } from './execution-view.ts';
 import { attachHighlighting } from './highlighting.ts';
 import { attachFamily } from './family.ts';
-import { pythonStarter, javaStarter } from './starters.ts';
 import {getLesson} from './lessons.ts';
 import {armMissions,armUI,armLanguage,armProgress,armFailure} from './arm-ui.ts';
 import {patrolMissions, patrolUI, patrolProgress} from './patrol-ui.ts';
@@ -35,7 +36,7 @@ Object.assign(missions, {
   'sensor-right': {location:'Recover from 90°',job:'Same crew, opposite starting side. Use the SAME program to recover from 90° to 60°.',waiting:'North ridge crew · light needs recovery',found:'North ridge crew located · recovery from 90° complete'},
   'sensor-transfer': {location:'Lower cove transfer',job:'A crew now waits below the station. Start at −30°, turn to −60° and tilt to 60°. Adapt the comparison value and tilt while keeping your decision rule.',waiting:'Lower cove crew · waiting for your adapted program',found:'Lower cove crew located · transfer rescue complete'},
 });
-Object.assign(missions,patrolMissions,armMissions);
+Object.assign(missions,patrolMissions,armMissions,walkingMissions);
 const missionNumber=()=>Number(lesson.slice(1));
 const icons = {
  play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="m8 5 12 7-12 7z"/></svg>',
@@ -51,11 +52,11 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
 <section id="mission-access" class="mission-access" aria-labelledby="preview-title" hidden><div><strong id="preview-title" tabindex="-1">Read-only preview</strong><p id="unlock-help"></p></div><button id="return-mission"></button></section>
 <section class="practice-nav" aria-label="Practice progress"><strong id="practice-current">Practice · Rescue 1 of 3</strong><div id="practice-badges" class="practice-badges" aria-label="Challenge status"></div><p id="practice-progress">0 of 3 completed this visit</p><p id="checked-progress" hidden></p></section>
 <section class="mission-card" aria-label="Your mission"><div class="mission-copy"><h2>Put the stranded crew in the light</h2><p id="mission-job">${missions.beacon.job}</p><p class="mission-instruction">Turn to <strong id="goal-angle">60°</strong> · Tilt servo to <strong id="goal-scanner">120°</strong> · Hold still. Change <code>turn_ticks</code> to control how long the motor turns.</p></div></section>
-<div class="workbench">
+<div id="walk-actions" class="walk-actions" hidden><button id="walk-copy">Copy my turn into Advanced</button><button id="walk-pair">Run both loads</button><span id="walk-pair-status" role="status"></span></div><div class="workbench">
 <section class="world-panel" aria-label="Robot workbench"><div class="panel-heading"><span><span class="live-dot"></span> RESCUE STATION</span><span id="graphics-label" class="tiny-label">LIVE 3D</span></div><div id="scene" class="scene"><div class="scene-tag"><span>SS—01</span><strong>SIGNAL STATION</strong><small>Motor turns · servo tilts</small></div>
 <svg class="component-lines" aria-hidden="true"><g data-part="motor"><line/><circle r="5"/></g><g data-part="servo"><line/><circle r="5"/></g><g data-part="gripper"><line/><circle r="5" cx="0" cy="0"/></g></svg>
 <div class="component-label motor-label" id="motor-label"><strong>1 · MOTOR</strong><span>Base turns left / right</span><code>motor(power)</code></div>
-<div class="component-label servo-label" id="servo-label"><strong>2 · SERVO</strong><span>Joint tilts lamp up / down</span><code>servo(degrees)</code></div><div class="component-label gripper-label" id="gripper-label" hidden><strong>3 · GRIPPER</strong><span>Opens / closes the jaws</span><code>grip(millimetres)</code></div><div class="camera-tools"><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-out" aria-label="Zoom out">−</button><button id="top-view" aria-label="Top view">${icons.cube}</button><button id="view-reset" aria-label="Reset camera">${icons.reset}</button></div><div class="scene-caption">DRAG TO ORBIT <span>·</span> SCROLL TO ZOOM <span>·</span> RIGHT-DRAG TO PAN</div></div><p class="motion-key"><code>motor</code> turns the tower + pointer. <code>servo</code> tilts the lamp.<br><code>wait(ticks)</code> lets both movements advance. <code>motor(0)</code> stops the turn.</p><div id="crew-status" class="crew-status" role="status" aria-live="polite">${missions.beacon.waiting}</div><section id="patrol-progress" class="patrol-progress" aria-label="Route checkpoint progress" hidden></section><section id="arm-progress" class="arm-progress" aria-label="Parcel and joint state" hidden></section><div class="telemetry"><div><span>LIGHT DIRECTION</span><strong id="pointer-value">0.0<em>°</em></strong><small id="pointer-target">target 60°</small></div><div><span>TILT SERVO</span><strong id="scanner-value">90.0<em>°</em></strong><small id="scanner-target">target 120°</small></div><div><span>SIMULATED TIME</span><strong id="time-value">0.00<em>s</em></strong><small>50 ticks / second</small></div></div></section>
+<div class="component-label servo-label" id="servo-label"><strong>2 · SERVO</strong><span>Joint tilts lamp up / down</span><code>servo(degrees)</code></div><div class="component-label gripper-label" id="gripper-label" hidden><strong>3 · GRIPPER</strong><span>Opens / closes the jaws</span><code>grip(millimetres)</code></div><div class="camera-tools"><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-out" aria-label="Zoom out">−</button><button id="top-view" aria-label="Top view">${icons.cube}</button><button id="view-reset" aria-label="Reset camera">${icons.reset}</button></div><div class="scene-caption">DRAG TO ORBIT <span>·</span> SCROLL TO ZOOM <span>·</span> RIGHT-DRAG TO PAN</div></div><p class="motion-key"><code>motor</code> turns the tower + pointer. <code>servo</code> tilts the lamp.<br><code>wait(ticks)</code> lets both movements advance. <code>motor(0)</code> stops the turn.</p><div id="crew-status" class="crew-status" role="status" aria-live="polite">${missions.beacon.waiting}</div><section id="patrol-progress" class="patrol-progress" aria-label="Route checkpoint progress" hidden></section><section id="walk-diagnostics" class="walk-diagnostics" hidden></section><section id="arm-progress" class="arm-progress" aria-label="Parcel and joint state" hidden></section><div class="telemetry"><div><span>LIGHT DIRECTION</span><strong id="pointer-value">0.0<em>°</em></strong><small id="pointer-target">target 60°</small></div><div><span>TILT SERVO</span><strong id="scanner-value">90.0<em>°</em></strong><small id="scanner-target">target 120°</small></div><div><span>SIMULATED TIME</span><strong id="time-value">0.00<em>s</em></strong><small>50 ticks / second</small></div></div></section>
 <section id="code-panel" class="code-panel" aria-label="Python editor"><div class="panel-heading"><span id="file-name" class="file-name"><i>Py</i> signal.py</span><label class="language-control">LANGUAGE <select id="language" aria-label="Programming language"><option value="python">Python</option><option value="java">Java</option></select></label></div><p class="editor-help" id="editor-help"># lines are notes. <code>await</code> waits for a robot call to return. <a href="#commands-help" data-help="commands-help">Commands & numbers</a></p><div class="experiment-tools"><div class="first-edit"><button id="find-edit">Find first edit</button><p id="next-edit"></p><a href="#hints-help" data-help="hints-help">Hints</a></div><p class="predict-line"><strong>Before Run</strong> <span id="predict-prompt"></span></p></div><div class="editor-wrap"><pre id="line-numbers" aria-hidden="true"></pre><div class="editor-surface"><div id="execution-line" class="execution-line" hidden aria-hidden="true"></div><pre class="code-highlight" aria-hidden="true"><code id="highlighted-code"></code></pre><textarea id="code" aria-label="Python code" aria-describedby="editor-shortcuts" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off"></textarea></div></div><p id="editor-shortcuts" class="editor-shortcuts">Tab: indent · Shift+Tab: unindent · Esc, then Tab: leave editor</p><div class="editor-footer"><span id="draft-status">Draft saved on this device</span><button id="restore">${icons.reset} Restore example</button><button id="return-draft" hidden>Return to my draft</button></div><div class="execution-controls" role="group" aria-label="Execution playback"><label>Speed <select id="execution-speed" aria-label="Execution speed"><option value="0.25">0.25× · slowest</option><option value="0.5" selected>0.5× · slow</option><option value="1">1× · normal</option><option value="2">2× · fast</option></select></label><button id="pause" disabled>Pause</button><button id="step" disabled>Step one line</button><p id="execution-status" role="status" aria-live="polite">Follow code and robot together. Pause to inspect, then Step one line.</p><small>Step finishes one source line. A wait line moves the robot; setting a motor or joint alone does not. Practice playback ends after 5 minutes, including Pause.</small></div><div class="run-bar"><button id="run" class="primary">${icons.play} Run code <kbd>⌘ ↵</kbd></button><button id="stop" disabled>${icons.stop} Stop</button><button id="reset" aria-label="Reset robot">${icons.reset} Reset</button></div><details id="output-panel"><summary class="console-heading"><span>Console output</span><span id="runtime-label">Printed messages and errors</span><b>+</b></summary><pre id="console" tabindex="0" aria-label="Python console">Your print() output will appear here.</pre></details></section>
 </div>
 <section id="feedback" class="feedback" role="status" aria-live="polite"><div class="feedback-icon">↗</div><div class="feedback-copy"><p id="result-label" hidden>✓ Challenge complete</p><h2 id="feedback-title">Ready to run</h2><p id="feedback-text"></p><div id="run-explanation" hidden><p id="run-observation"></p><h3>Why it worked</h3><p id="run-reason"></p><small>From the last run · editing your draft does not change this result.</small></div></div><span id="status-pill">READY</span></section>
@@ -95,7 +96,7 @@ function renderCoach(){renderTeaching(lesson,language);el('return-draft').hidden
 
 let language: Language = 'python';
 let draftPrefix = 'robolab.s01';
-const lessonDrafts = {L01:{python:pythonStarter,java:javaStarter},L02:{...getLesson('L02').starters},L03:{...getLesson('L03').starters},L04:{...getLesson('L04').starters}};
+const lessonDrafts=Object.fromEntries(lessonIds.map(id=>[id,{...getLesson(id).starters}])) as Record<LessonId,Record<Language,string>>;
 let drafts = lessonDrafts[lesson];
 function storageKey(lang:Language,id=lesson){return `${draftPrefix}.${draftKey(id,lang)}`;}
 try {
@@ -126,6 +127,10 @@ function languageUI() {
     const py=node.dataset.python ?? node.textContent!; node.dataset.python=py; node.textContent=java?(examples[py]??py):py;
   });
   if(lesson==='L04')armLanguage(java);
+  if(isWalkingLevel(lesson)){
+    walkLanguage(java);
+    el('language-badge').textContent=name+' · '+levelNames[lesson];
+  }
 }
 let state: State = initialState(), status: RunStatus | 'idle' = 'idle', runner: Runner | undefined;
 const completedLocations = new Set<string>();
@@ -135,16 +140,22 @@ let scene: StationScene | undefined;
 try { scene = new StationScene(el('scene')); } catch {
   const warning = document.createElement('p'); warning.className = 'webgl-warning'; warning.textContent = '3D needs WebGL. Enable hardware acceleration or try a current desktop browser. The code and angle readouts still work.'; el('scene').append(warning);
 }
+let line:number|null=null;
+const diagnostics=walkingDiagnostics(el('walk-diagnostics'),walking=>scene?.update({...state,walking},targets[selected],false));
 function showState() {
   const goal = targets[selected];
   el('pointer-value').innerHTML = `${state.angle.toFixed(1)}<em>°</em>`;
   el('scanner-value').innerHTML = `${state.scanner.toFixed(1)}<em>°</em>`;
   el('time-value').innerHTML = `${(state.ticks * .02).toFixed(2)}<em>s</em>`;
-  const crewStatus = success ? missions[selected].found : missions[selected].waiting;
+  const crewStatus = success ? missions[displayTarget()].found : missions[displayTarget()].waiting;
   if (el('crew-status').textContent !== crewStatus) el('crew-status').textContent = crewStatus;
   el('crew-status').classList.toggle('located', success);
   patrolProgress(state,selected,success);
   armProgress(state.arm,selected);
+  if(state.walking){
+    el('pointer-value').textContent=state.walking.heading+'°';
+    el('scanner-value').textContent=String(state.walking.feet.filter(f=>f.contact).length);
+  }
   updatePractice();
   scene?.update(state, goal, success);
 }
@@ -164,6 +175,15 @@ function updatePractice() {
   next.hidden = index === locationOrder.length - 1 || !(completedLocations.has(selected)||checked.includes(selected));
   next.disabled = !(completedLocations.has(selected)||checked.includes(selected)) || status === 'loading' || status === 'running';
   next.textContent = `${lesson==='L04'?'Next delivery':lesson==='L03'?'Next patrol':'Next rescue'}: ${missions[locationOrder[index + 1] ?? selected].location} →`;
+  if(isWalkingLevel(lesson)){
+    const count=locationOrder.filter(t=>signedIn?checked.includes(t):completedLocations.has(t)).length;
+    el('practice-current').textContent=levelNames[lesson]+' · '+missions[selected].location;
+    el('practice-progress').textContent=count+' of '+locationOrder.length+(signedIn?' loads checked':' loads passed this visit');
+    el('next-help').textContent='Compare the weight and contacts in the other load case.';
+    el('run-followup').hidden=status!=='finished';el('reflect-prompt').hidden=status!=='finished';
+    el('next-lesson').hidden=true;next.textContent='Try the other load →';
+    return;
+  }
   const practiced=locationOrder.every(t=>completedLocations.has(t));
   const complete=access().complete;
   const nextLesson=el<HTMLButtonElement>('next-lesson');if(nextLesson){const nextId=getLesson(lesson).next;nextLesson.hidden=!nextId||!complete;nextLesson.textContent=nextId?`Next mission: ${getLesson(nextId).title} →`:'';nextLesson.disabled=!complete;}
@@ -231,18 +251,23 @@ function setStatus(next: RunStatus, detail?: string) {
   const name = language==='java'?'Java':'Python';
   el('runtime-label').textContent = ({ loading: language==='java'?'Compiling real Java…':'Loading real Python…', running: `${name} is running`, finished: 'Code finished running', stopped: language==='java'?'Program stopped':'Worker stopped', error: 'Program stopped' })[next];
   if (next === 'loading') feedback(language==='java'?'Compiling Java…':'Loading Python…', 'You can Stop at any time.');
-  if (next === 'running') feedback('Running your code…', lesson==='L04'?'Watch the actual joints and parcel.':lesson==='L03'?'Watch each stop and steady hold.':'Watch where the beam stops.');
+  if (next === 'running') feedback('Running your code…', isWalkingLevel(lesson)?'Watch the planted feet, weight and turn position.':lesson==='L04'?'Watch the actual joints and parcel.':lesson==='L03'?'Watch each stop and steady hold.':'Watch where the beam stops.');
   if (next === 'finished') {
     const worked=el<HTMLButtonElement>('show-solution');if(worked){worked.disabled=false;el('worked-availability').hidden=true;}
-    success = reached(state, targets[selected]);
-    if (success) completedLocations.add(selected);
-    if(lesson==='L04'){const miss=armFailure(state.arm!);feedback(success?'Parcel delivered. The worker can finish!':miss.title,success?'':miss.text,success?'success':'try-again');}
+    const target=displayTarget();
+    success = reached(state, targets[target]);
+    if (success) completedLocations.add(target);
+    if(state.walking){
+      const w=state.walking,turn=w.turnAt?'Turn began at ('+w.turnAt.x.toFixed(1)+', '+w.turnAt.y.toFixed(1)+') cm. ':'No turn recorded. ';
+      feedback(success?'Supplies delivered to the crew!':w.failure?'The crate lost support.':'The crew is still waiting.',turn+(w.failure||(!success?'Finish in the delivery square with all feet planted and call stop.':'')),success?'success':'try-again');
+    }
+    else if(lesson==='L04'){const miss=armFailure(state.arm!);feedback(success?'Parcel delivered. The worker can finish!':miss.title,success?'':miss.text,success?'success':'try-again');}
     else if(lesson==='L03'){const miss=patrolFailure(state,selected);feedback(success?'Route ready. Rangers can set out!':miss.title,success?'':miss.text,success?'success':'try-again');}
     else if (success) feedback('Crew located. Pickup point lit!', '', 'success');
     else feedback('Not on target yet.', `Direction: ${state.angle.toFixed(1)}° / ${targets[selected].angle}° · Tilt: ${state.scanner.toFixed(1)}° / ${targets[selected].scanner}°. ${state.power ? `Use ${language==='java'?'Robot.motor(0);':'await motor(0)'} to stop.` : lesson==='L02'?'Compare Read, Decision and Now in Output. Check the branch, movement and tilt.':'Change your timing or direction, then Run again.'}`, 'try-again');
   }
   if (next === 'finished' && success) {
-    const explanation = explainSuccess(state, selected)!;
+    const explanation = explainSuccess(state, displayTarget())!;
     el('run-observation').textContent = explanation.observation;
     el('run-reason').textContent = explanation.reason;
     el('run-explanation').hidden = false;
@@ -260,29 +285,63 @@ function setStatus(next: RunStatus, detail?: string) {
   if(!active) { execution.clear(); traceAvailable=false;el<HTMLSelectElement>('execution-speed').disabled=false; el<HTMLButtonElement>('pause').disabled=true;el<HTMLButtonElement>('step').disabled=true; }
   if(!active) recordAttempt(next==='finished'?(success?'reached':'missed'):next==='stopped'?'stopped':detail?.includes('unavailable')?'unavailable':'error',detail);
   showState();
+  if(pair && !active){
+    if(next!=='finished'){pair=undefined;el('walk-pair-status').textContent='Both-load run interrupted.';}
+    else if(pair.stage===1){
+      const pending=pair;
+      pending.firstRun={passed:success,state,diagnostics:diagnostics.save()};
+      pending.stage=2;
+      queueMicrotask(()=>{
+        if(pair!==pending)return;
+        el('walk-pair-status').textContent=missions[pending.first].location+(pending.firstRun!.passed?' passed':' missed')+' · running '+missions[pending.second].location;
+        run(pending.source);
+      });
+    }else{
+      const first=pair.firstRun!,both=first.passed&&success;
+      const report=missions[pair.first].location+(first.passed?' passed':' missed')+' · '+missions[pair.second].location+(success?' passed':' missed')+' · same source';
+      // Show the failed case for diagnosis. If both passed, return to the chosen case.
+      const inspectFirst=!first.passed||both, inspected=inspectFirst?pair.first:pair.second;
+      if(inspectFirst){state=first.state;diagnostics.restore(first.diagnostics);}
+      pair=undefined;success=both;
+      showState();el('walk-pair-status').textContent=report;
+      feedback(both?'Crate delivered with both loads.':'One controller must deliver both loads.',report+'. Inspecting '+missions[inspected].location+'. '+(state.walking?.failure||''),both?'success':'try-again');
+      if(both){
+        const explanation=explainSuccess(state,inspected)!;
+        el('run-observation').textContent=explanation.observation;el('run-reason').textContent=explanation.reason;
+        el('run-explanation').hidden=false;
+      }
+    }
+  }
 }
-function run() {
+type PairRun={source:string;first:string;second:string;firstRun?:{passed:boolean;state:State;diagnostics:ReturnType<typeof diagnostics.save>};stage:1|2};
+let pair:PairRun|undefined;
+function displayTarget(){return pair?.stage===2?pair.second:selected;}
+
+function run(source=code.value) {
   if (locked() || status === 'loading' || status === 'running' || family.isChecking()) return;
   const current = ++generation;
-  runner?.stop(); state = initialState(selected); success = false; showState(); el('console').textContent = '';
+  runner?.stop(); const target=displayTarget();state = initialState(target); success = false; showState(); el('console').textContent = '';
   saveDraft();el<HTMLDetailsElement>('output-panel').open=false;
-  execution.start(code.value);playbackPaused=false;traceAvailable=false;el<HTMLSelectElement>('execution-speed').disabled=false;
+  diagnostics.clear(source);line=null;if(state.walking)diagnostics.add(state.walking,null);
+  execution.start(source);playbackPaused=false;traceAvailable=false;el<HTMLSelectElement>('execution-speed').disabled=false;
   el('pause').textContent='Pause';el<HTMLButtonElement>('pause').disabled=false;el<HTMLButtonElement>('step').disabled=false;
-  attempt={id:crypto.randomUUID(),source:code.value,language,target:selected,owner:family.profileId()};
-  try { runner = new Runner(code.value, {
+  attempt={id:crypto.randomUUID(),source,language,target,owner:family.profileId()};
+  try { runner = new Runner(source, {
     tracing: available => { if(generation===current) { traceAvailable=available; execution.capability(available);el<HTMLSelectElement>('execution-speed').disabled=!available;if(!available)el<HTMLSelectElement>('execution-speed').value='1';el<HTMLButtonElement>('pause').disabled=!available;el<HTMLButtonElement>('step').disabled=!available; } },
-    playback: value => { if(generation===current) { playbackPaused=value.paused;execution.update(value);el('pause').textContent=value.paused?'Resume':'Pause';el<HTMLButtonElement>('step').disabled=value.stepping||!traceAvailable;el('pause').setAttribute('aria-pressed',String(value.paused)); } },
-    snapshot: value => { if (generation === current) { state = value; showState(); } },
+    playback: value => { if(generation===current) { line=value.line;playbackPaused=value.paused;execution.update(value);el('pause').textContent=value.paused?'Resume':'Pause';el<HTMLButtonElement>('step').disabled=value.stepping||!traceAvailable;el('pause').setAttribute('aria-pressed',String(value.paused)); } },
+    snapshot: value => { if (generation === current) { state = value; if(state.walking)diagnostics.add(state.walking,line);showState(); } },
     status: (value, detail) => { if (generation === current) setStatus(value, detail); },
     output: text => { if (generation === current) { el<HTMLDetailsElement>('output-panel').open=true; el('console').textContent += text; el('console').scrollTop = el('console').scrollHeight; } },
-  }, language, selected); runner.setSpeed(Number(el<HTMLSelectElement>('execution-speed').value)); } catch (e) { setStatus('error', String(e)); }
+  }, language, target); runner.setSpeed(Number(el<HTMLSelectElement>('execution-speed').value)); } catch (e) { setStatus('error', String(e)); }
 }
 function reset() {
+  pair=undefined;line=null;diagnostics.clear();el('walk-pair-status').textContent='';
   recordAttempt('stopped');
   execution.clear();traceAvailable=false;el<HTMLSelectElement>('execution-speed').disabled=false;el<HTMLButtonElement>('pause').disabled=true;el<HTMLButtonElement>('step').disabled=true;
   ++generation; runner?.stop(); runner = undefined; state = initialState(selected); success = false; status = 'idle';
   el<HTMLButtonElement>('run').disabled = false; el<HTMLButtonElement>('stop').disabled = true;
   el('status-pill').textContent = 'READY'; el('runtime-label').textContent = 'Ready for your code'; el('console').textContent = language==='java'?'Your System.out.println output will appear here.':'Your print() output will appear here.';
+  if(state.walking)diagnostics.add(state.walking,null);
   feedback('Ready for another run. Your code stays.', ''); showState();
 }
 el<HTMLSelectElement>('language').onchange = event => {
@@ -290,13 +349,14 @@ el<HTMLSelectElement>('language').onchange = event => {
   saveDraft(); reset();
   language=(event.target as HTMLSelectElement).value==='java'?'java':'python';
   selected=experimentFor().target;state=initialState(selected);code.value=drafts[language]; code.scrollTop=0; code.scrollLeft=0;lessonUI(); languageUI();renderCoach();saveDraft();showState();
+  if(state.walking){diagnostics.add(state.walking,null);if(lesson==='walk-turn')el('find-edit').click();}
   try {localStorage.setItem('robolab.s01.language',language);} catch {}
   feedback(`${language==='java'?'Java':'Python'} draft ready.`, '');
 };
 el('pause').onclick = () => { if(playbackPaused)runner?.resume();else runner?.pause(); };
 el('step').onclick = () => runner?.step();
 el('execution-speed').onchange = () => runner?.setSpeed(Number(el<HTMLSelectElement>('execution-speed').value));
-el('run').onclick = run;
+el('run').onclick = ()=>run();
 el('stop').onclick = () => runner?.stop();
 el('reset').onclick = () => {if(!locked())reset();};
 el('restore').onclick = () => {
@@ -315,7 +375,7 @@ el('return-draft').onclick=()=>{
 };
 el('find-edit').onclick=()=>{
   if(locked())return;
-  const pattern=lesson==='L01'?/^(?:\s*int )?\s*turn_ticks\s*=/m:lesson==='L02'?/^\s*if[ (]/m:lesson==='L04'?/^(?:\s*int )?\s*lift_ticks\s*=/m:/^(?:\s*int )?\s*repeats\s*=/m;
+  const pattern=lesson==='walk-route'?/^(?:[ \t]*int )?[ \t]*approach =/m:lesson==='walk-turn'?/^[ \t]*(?:static void turnLeft|async def turn_left)/m:lesson==='walk-adapt'?/^[ \t]*(?:if \(offset|if offset)/m:lesson==='L01'?/^(?:\s*int )?\s*turn_ticks\s*=/m:lesson==='L02'?/^\s*if[ (]/m:lesson==='L04'?/^(?:\s*int )?\s*lift_ticks\s*=/m:/^(?:\s*int )?\s*repeats\s*=/m;
   const match=pattern.exec(code.value);code.focus();
   if(match){const start=match.index+match[0].search(/\S/);code.setSelectionRange(start,code.value.indexOf('\n',start)<0?code.value.length:code.value.indexOf('\n',start));code.scrollTop=Math.max(0,(code.value.slice(0,start).split('\n').length-3)*parseFloat(getComputedStyle(code).lineHeight));code.dispatchEvent(new Event('scroll'));}
   else feedback('This draft uses a different structure.', 'Find the value or condition you want to test in your code; your draft is unchanged.');
@@ -326,6 +386,7 @@ function selectLocation(value: string) {
   reset(); selected = value;state=initialState(selected);
   el<HTMLSelectElement>('target').value = value;
   el('mission-job').textContent = missions[selected].job;
+  if(isWalkingLevel(lesson)){walkingUI(lesson,selected);diagnostics.clear();diagnostics.add(state.walking!,null);saveDraft();renderCoach();showState();feedback('New crate position. Your draft is ready.','');return;}
   el('goal-angle').textContent = `${targets[selected].angle}°`; el('goal-scanner').textContent = `${targets[selected].scanner}°`;
   el('pointer-target').textContent = `target ${targets[selected].angle}°`; el('scanner-target').textContent = `target ${targets[selected].scanner}°`;
   saveDraft();renderCoach();
@@ -347,6 +408,18 @@ const nextMission=document.createElement('button');nextMission.id='next-lesson';
 function lessonUI(){
   const info=getLesson(lesson),sensor=lesson==='L02';
   document.title=`RoboLab · ${info.title}`;
+  const walk=isWalkingLevel(lesson);
+  const menu=document.getElementById('labs-level') as HTMLSelectElement|null;
+  if(menu)menu.value=walk?lesson:'';
+  if(state.walking){diagnostics.clear();diagnostics.add(state.walking,null);}
+  el('walk-actions').hidden=!walk;el('walk-copy').hidden=lesson!=='walk-turn';el('walk-pair').hidden=lesson!=='walk-adapt';el('walk-diagnostics').hidden=!walk;
+  el('walk-actions').hidden=!walk||lesson==='walk-route';
+  const caption=document.querySelector('.execution-controls small')!;
+  caption.textContent=walk?'Step finishes one source line, including its walking motion. Pause to inspect a contact. Practice playback ends after 5 minutes.':'Step finishes one source line. A wait line moves the robot; setting a motor or joint alone does not. Practice playback ends after 5 minutes, including Pause.';
+  if(isWalkingLevel(lesson)){
+    el('scene').dataset.world='walking';el('arm-progress').hidden=el('patrol-progress').hidden=true;
+    walkingUI(lesson,selected);renderCoach();return;
+  }
   const arm=lesson==='L04';
   el('scene').dataset.world=arm?'arm':'station';
   el('gripper-label').hidden=!arm;
@@ -384,13 +457,15 @@ function selectLesson(id:LessonId,target?:string,lang:Language=language,source?:
   try{localStorage.setItem(`${draftPrefix}.lesson`,lesson);}catch{}
   feedback(locked()?'Read-only preview':'Your draft and challenge are ready.',locked()?access().message:'');
   if(locked())el('preview-title').focus({preventScroll:true});
+  if(state.walking){diagnostics.clear();diagnostics.add(state.walking,null);if(id==='walk-turn')el('find-edit').click();}
+
 }
 el('return-mission').onclick=()=>{const required=access().required;if(required)selectLesson(required);};
 const family=attachFamily({
   running:()=>status==='loading'||status==='running',
   checking:active=>{checkActive=active;renderAccess();},
   canEdit:(id=lesson)=>!access(id).required,
-  progress:(completed,authenticated,pending=[])=>{pendingTargets=pending;const wasComplete=access().complete;checked=authenticated?completed:[];signedIn=authenticated;updatePractice();if(!wasComplete&&access().complete)el('next-help').textContent=`Mission ${missionNumber()} complete · all three challenges confirmed!`;},
+  progress:(completed,authenticated,pending=[])=>{pendingTargets=pending;const wasComplete=access().complete;checked=authenticated?completed:[];signedIn=authenticated;updatePractice();if(!isWalkingLevel(lesson)&&!wasComplete&&access().complete)el('next-help').textContent=`Mission ${missionNumber()} complete · all three challenges confirmed!`;},
   draft:()=>({source:code.value,language,target:selected,lesson}),
   lesson:()=>lesson,
   openLesson:(id,target)=>selectLesson(id,target),
@@ -414,10 +489,30 @@ const family=attachFamily({
     let savedLesson:LessonId='L01';try{const saved=localStorage.getItem(`${draftPrefix}.lesson`) as LessonId;if(lessonIds.includes(saved))savedLesson=saved;}catch{}
     // Change identity before loading; never save the outgoing draft under the incoming profile.
     lesson=savedLesson;starters=getLesson(lesson).starters;drafts=lessonDrafts[lesson];locationOrder=lessonTargets[lesson];selected=experimentFor().target;state=initialState(selected);lessonUI();
-    code.value=drafts[language];languageUI();saveDraft();showState();
+    code.value=drafts[language];languageUI();saveDraft();showState();if(lesson==='walk-turn')el('find-edit').click();
   },
 });
 draftChanged=family.draftChanged;
+const labs=document.createElement('label');labs.className='labs-menu';labs.textContent='Labs ';
+const levels=document.createElement('select');levels.id='labs-level';levels.setAttribute('aria-label','Choose an optional lab level');
+levels.add(new Option('Choose lab',''));
+const walkGroup=document.createElement('optgroup');walkGroup.label='Walking Lab';
+for(const id of walkingLevels)walkGroup.append(new Option(levelNames[id],id));
+levels.append(walkGroup);
+labs.append(levels);el('curriculum-open').after(labs);
+levels.onchange=()=>{if(isWalkingLevel(levels.value))selectLesson(levels.value);else levels.value=isWalkingLevel(lesson)?lesson:'';};
+el('walk-copy').onclick=()=>{
+  if(lesson!=='walk-turn')return;
+  const source=code.value,target=selected.endsWith('-right')?'walk-adapt-right':'walk-adapt-left';
+  const dst=experimentFor(language,'walk-adapt');
+  dst.previous={source:lessonDrafts['walk-adapt'][language],target:dst.target};
+  selectLesson('walk-adapt',target,language,source);feedback('Copied your controller into Advanced.','Return to my draft restores the previous Advanced program.');
+};
+el('walk-pair').onclick=()=>{
+  if(lesson!=='walk-adapt'||status==='loading'||status==='running'||family.isChecking())return;
+  pair={source:code.value,first:selected,second:walkingTargets[lesson].find(t=>t!==selected)!,stage:1};
+  el('walk-pair-status').textContent='Running '+missions[selected].location+' first.';run(pair.source);
+};
 if(import.meta.env.VITE_HOSTED==='1') {
   document.querySelector('.build-status')!.textContent='Four missions in Python and Java. Sign in for Java, saved drafts and checked family progress.';
   document.querySelector('footer span:last-child')!.textContent='Python + Java · Private family progress';
@@ -425,4 +520,9 @@ if(import.meta.env.VITE_HOSTED==='1') {
 // Read context before the first save can overwrite it.
 selected=experimentFor().target;state=initialState(selected);lessonUI();languageUI();saveDraft();showState();
 
-try{const saved=localStorage.getItem(`${draftPrefix}.lesson`) as LessonId;if(lessonIds.includes(saved))selectLesson(saved);}catch{}
+try{
+  const requested=new URLSearchParams(location.search).get('lab');
+  const saved=localStorage.getItem(`${draftPrefix}.lesson`) as LessonId;
+  if(requested&&isWalkingLevel(requested))selectLesson(requested);
+  else if(lessonIds.includes(saved))selectLesson(saved);
+}catch{}

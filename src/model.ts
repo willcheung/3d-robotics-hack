@@ -1,10 +1,12 @@
+import {walkingTargets,walkingCases,type WalkingLevel} from './walking-levels.ts';
+import {initialWalk,walkMotion,isWalkOp,validateWalk,delivered,type WalkOp,type WalkState} from './walking-model.ts';
 import {initialArm,tickArm,armReached,type ArmState} from './arm-model.ts';
 /** Additive world models. Fixed 20 ms ticks; no renderer or wall clock. */
 export const DT = 0.02;
 export const MAX_TICKS = 1500;
-export type State = { angle: number; power: number; scanner: number; servoTarget: number; ticks: number; arm?:ArmState; patrol?: { id: string; visited: number; dwell: number; bestDwell: number[] } };
-export type Command = { op: 'motor' | 'servo' | 'wait' | 'angle' | 'scanner' | 'clock' | 'shoulder' | 'elbow' | 'grip' | 'shoulderAngle' | 'elbowAngle' | 'aperture' | 'holding'; value?: number };
-export type Target = { angle: number; scanner: number; patrol?: string; arm?:string };
+export type State = { angle: number; power: number; scanner: number; servoTarget: number; ticks: number; walking?:WalkState; arm?:ArmState; patrol?: { id: string; visited: number; dwell: number; bestDwell: number[] } };
+export type Command = { op: WalkOp | 'motor' | 'servo' | 'wait' | 'angle' | 'scanner' | 'clock' | 'shoulder' | 'elbow' | 'grip' | 'shoulderAngle' | 'elbowAngle' | 'aperture' | 'holding'; value?: number };
+export type Target = { angle: number; scanner: number; patrol?: string; arm?:string; walking?:string };
 export const PATROL_DWELL = 25;
 export const patrols: Record<string, { start: number; angles: readonly number[]; tilt: number }> = {
   'patrol-ridge': { start: -90, angles: [-30, 30, 90], tilt: 90 },
@@ -12,6 +14,7 @@ export const patrols: Record<string, { start: number; angles: readonly number[];
   'patrol-cove': { start: 90, angles: [30, -30, -90], tilt: 60 },
 };
 export const targets: Record<string, Target> = {
+  ...Object.fromEntries(Object.keys(walkingCases).map(id=>[id,{angle:0,scanner:0,walking:id}])),
   beacon: { angle: 60, scanner: 120 },
   farther: { angle: 90, scanner: 120 },
   reverse: { angle: -60, scanner: 60 },
@@ -25,16 +28,20 @@ export const targets: Record<string, Target> = {
   'parcel-moved': {angle:135,scanner:0,arm:'parcel-moved'},
   'parcel-return': {angle:30,scanner:0,arm:'parcel-return'},
 };
-export const lessonTargets = { L01: ['beacon', 'farther', 'reverse'], L02: ['sensor-left', 'sensor-right', 'sensor-transfer'], L03: ['patrol-ridge', 'patrol-extra', 'patrol-cove'], L04:['parcel-across','parcel-moved','parcel-return'] } as const;
+const coreTargets = { L01: ['beacon', 'farther', 'reverse'], L02: ['sensor-left', 'sensor-right', 'sensor-transfer'], L03: ['patrol-ridge', 'patrol-extra', 'patrol-cove'], L04:['parcel-across','parcel-moved','parcel-return'] } as const;
+export const lessonTargets={...coreTargets,...walkingTargets};
+export type CoreLessonId=keyof typeof coreTargets;
 export type LessonId = keyof typeof lessonTargets;
-export const lessonIds = Object.keys(lessonTargets) as LessonId[];
-export const lessonPrerequisites: Record<LessonId, readonly LessonId[]> = { L01: [], L02: ['L01'], L03: ['L02'], L04:['L03'] };
+export const lessonIds = Object.keys(coreTargets) as CoreLessonId[];
+export const draftLessonIds=Object.keys(lessonTargets) as LessonId[];
+export const lessonPrerequisites: Record<LessonId, readonly LessonId[]> = { 'walk-route':[], 'walk-turn':[], 'walk-adapt':[], L01: [], L02: ['L01'], L03: ['L02'], L04:['L03'] };
 export function missingPrerequisite(lesson: LessonId, completed: string[]): LessonId | undefined {
   return lessonPrerequisites[lesson].find(id => !lessonTargets[id].every(t => completed.includes(t)));
 }
-export const modelVersion = (target: string) => targetLesson(target) === 'L04' ? 'parcel-arm-v1' : targetLesson(target) === 'L03' ? 'signal-patrol-v1' : 'signal-station-v1';
+export const modelVersion = (target: string) => Object.hasOwn(walkingCases,target) ? 'relay-crawl-v1' : targetLesson(target) === 'L04' ? 'parcel-arm-v1' : targetLesson(target) === 'L03' ? 'signal-patrol-v1' : 'signal-station-v1';
 export function targetLesson(target: string): LessonId {
   if (typeof target !== 'string' || !Object.hasOwn(targets, target)) throw new Error('Unknown rescue target.');
+  if(Object.hasOwn(walkingCases,target))return walkingCases[target].level as WalkingLevel;
   return target.startsWith('parcel-') ? 'L04' : target.startsWith('patrol-') ? 'L03' : target.startsWith('sensor-') ? 'L02' : 'L01';
 }
 export function draftKey(lesson: LessonId, language: string): string { return lesson === 'L01' ? language : `${lesson}.${language}`; }
@@ -42,13 +49,14 @@ export function initialState(target = 'beacon'): State {
   targetLesson(target);
   const starts: Record<string, number> = { 'sensor-left': 30, 'sensor-right': 90, 'sensor-transfer': -30 };
   const patrol = Object.hasOwn(patrols, target) ? patrols[target] : undefined;
-  return { angle: patrol?.start ?? starts[target] ?? 0, power: 0, scanner: 90, servoTarget: 90, ticks: 0, ...(targets[target].arm?{arm:initialArm(target)}:{}), ...(patrol ? {patrol:{id:target,visited:0,dwell:0,bestDwell:patrol.angles.map(()=>0)}} : {}) };
+  return { angle: patrol?.start ?? starts[target] ?? 0, power: 0, scanner: 90, servoTarget: 90, ticks: 0, ...(targets[target].walking?{walking:initialWalk(walkingCases[target].right)}:{}), ...(targets[target].arm?{arm:initialArm(target)}:{}), ...(patrol ? {patrol:{id:target,visited:0,dwell:0,bestDwell:patrol.angles.map(()=>0)}} : {}) };
 }
 const clamp = (x: number, min: number, max: number) => Math.max(min, Math.min(max, x));
 export function validateCommand(input: unknown): Command {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('Expected a robot command.');
   const r = input as Record<string, unknown>;
   if (Object.keys(r).some(k => k !== 'op' && k !== 'value')) throw new Error('Unknown command field.');
+  if(typeof r.op==='string'&&isWalkOp(r.op)){validateWalk(r.op,r.value);return r as Command;}
   const noValue = ['angle', 'scanner', 'clock','shoulderAngle','elbowAngle','aperture','holding'];
   if (typeof r.op !== 'string' || ![...noValue, 'motor', 'servo', 'wait','shoulder','elbow','grip'].includes(r.op)) throw new Error('Unknown robot command.');
   if (noValue.includes(r.op)) {
@@ -66,6 +74,7 @@ export function validateCommand(input: unknown): Command {
 }
 export function tick(s: State): State {
   if (s.ticks >= MAX_TICKS) throw new Error('30 simulated seconds reached. Try a shorter program.');
+  if(s.walking)throw Error('Walking actions advance their own motion. Use a walking command.');
   if(s.arm)return {...s,arm:tickArm(s.arm,DT),ticks:s.ticks+1};
   const delta = clamp(s.servoTarget - s.scanner, -120 * DT, 120 * DT);
   const next = { ...s, angle: clamp(s.angle + s.power * 60 * DT, -150, 150), scanner: s.scanner + delta, ticks: s.ticks + 1 };
@@ -81,6 +90,14 @@ export function tick(s: State): State {
 }
 export function command(s: State, c: Command): { state: State; value: number | null } {
   validateCommand(c);
+  if(isWalkOp(c.op)){
+    if(!s.walking)throw Error('Open Walking Lab to use walking commands.');
+    const frames=walkMotion(s.walking,c.op,c.value);
+    let last=s.walking,frame=frames.next();
+    while(!frame.done){last=frame.value;frame=frames.next();}
+    return {state:{...s,walking:last,ticks:last.ticks},value:frame.value};
+  }
+  if(s.walking&&c.op!=='clock')throw Error('Use the walking commands on this bridge.');
   const armOps=['shoulder','elbow','grip','shoulderAngle','elbowAngle','aperture','holding'];
   if(armOps.includes(c.op)){
     if(!s.arm)throw Error('Arm commands need Mission 4: Parcel Port.');
@@ -103,6 +120,7 @@ function atPose(s: State, target: Target, epsilon = 0): boolean {
   return s.power === 0 && Math.abs(s.servoTarget - s.scanner) < 1e-9 && Math.abs(s.angle - target.angle) <= 2 + epsilon && Math.abs(s.scanner - target.scanner) <= 2 + epsilon;
 }
 export function reached(s: State, target: Target): boolean {
+  if(target.walking)return !!s.walking&&s.walking.load===(walkingCases[target.walking].right?-1:1)&&delivered(s.walking);
   if(target.arm)return s.ticks>0&&!!s.arm&&armReached(s.arm,target.arm);
   return s.ticks > 0 && atPose(s, target, target.patrol ? 1e-9 : 0) && (!target.patrol || (s.patrol?.id === target.patrol && s.patrol.visited === patrols[target.patrol].angles.length));
 }

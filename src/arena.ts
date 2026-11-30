@@ -1,4 +1,4 @@
-import {lessonIds,lessonTargets,type LessonId} from './model.ts';
+import {lessonIds,lessonTargets,type CoreLessonId as LessonId} from './model.ts';
 
 export type ChallengeScore={checks:number|null;points:number|null};
 export type ArenaState={revision:number;challenges:Record<string,ChallengeScore>};

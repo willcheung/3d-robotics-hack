@@ -1,5 +1,9 @@
 # Public progress
 
+## Walking Lab review candidate · November 30, 2026
+
+The manual Walking Lab slice starts at `6f50ad3da602f98bb16e4f04dc46bcc2be9ef37d` on `codex/walking-lab`. Its original rescue carrier, bridge and support model serve three optional levels. The [mission contract and playtest](WALKING-LAB.md) record the independent feasibility observations and the changed-load task. Checked deliveries use the existing authoritative gateway. Official family points await S06 qualification. The local handoff records the exact tested commit, checks and preview. Hosted acceptance and learner observation remain release gates.
+
 ## TRACE-01 follow-up — Half-speed default, October 30, 2026
 
 - Status: done; [PR #18](https://github.com/willcheung/3d-robotics-hack/pull/18) merged and verified on [RoboLab](https://robolab.vibecodingdad.com). Practice opens at **0.5× · slow** for Python and Java across L01–L04. A learner's selected speed carries through runs, Reset and context changes; a reload starts at half speed again.

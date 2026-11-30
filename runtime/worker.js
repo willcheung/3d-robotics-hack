@@ -67,6 +67,37 @@ async def holding():
     return await _call('holding')
 for _name in ['motor', 'servo', 'wait', 'angle', 'scanner', 'clock', 'shoulder', 'elbow', 'grip', 'shoulder_angle', 'elbow_angle', 'aperture', 'holding']:
     setattr(robot, _name, globals()[_name])
+robot.FL, robot.FR, robot.RL, robot.RR = range(4)
+async def walk_forward(steps):
+    return await _call('walkForward', steps)
+robot.walk_forward = walk_forward
+async def turn_left():
+    return await _call('turnLeft')
+robot.turn_left = turn_left
+async def shift_weight(cm):
+    return await _call('shiftWeight', cm)
+robot.shift_weight = shift_weight
+async def lift_foot(foot):
+    return await _call('liftFoot', foot)
+robot.lift_foot = lift_foot
+async def plant_foot(foot):
+    return await _call('plantFoot', foot)
+robot.plant_foot = plant_foot
+async def pivot_left():
+    return await _call('pivotLeft')
+robot.pivot_left = pivot_left
+async def stop():
+    return await _call('park')
+robot.stop = stop
+async def heading():
+    return await _call('heading')
+robot.heading = heading
+async def balance():
+    return await _call('balance')
+robot.balance = balance
+async def foot_contact(foot):
+    return await _call('footContact', foot)
+robot.foot_contact = foot_contact
 sys.modules['robot'] = robot
 `);
     // Native tracing preserves Python's scopes, functions, exceptions and loop

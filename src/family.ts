@@ -1,3 +1,4 @@
+import {isWalkingLevel,walkingTargets} from './walking-levels.ts';
 import {arenaSummary,type ArenaSummary,type ArenaParticipant} from './arena.ts';
 import {arenaMarkup} from './arena-view.ts';
 import {draftSync,readDraftBase,type DraftSnapshot} from './draft-sync.ts';
@@ -6,7 +7,7 @@ import {progressRows,challengeLabels} from './progress-view.ts';
 import {valuesText,type RunValues} from './run-values.ts';
 import {attachOnboarding,type OnboardingFamily} from './onboarding.ts';
 import {curriculumHeader,curriculumRows,bindCurriculumPreviews} from './curriculum-view.ts';
-import {lessonIds,lessonTargets,targetLesson,draftKey,type LessonId} from './model.ts';
+import {draftLessonIds as lessonIds,lessonTargets,targetLesson,draftKey,type LessonId} from './model.ts';
 type Language='python'|'java';
 type Draft={source:string;revision:number;target?:string};
 type Attempt={id:string;source:string;language:Language;target:string;outcome:string;seconds:number|null;error?:string;verified?:boolean;at?:string;values?:Partial<RunValues>;output?:string;owner?:string|null};
@@ -108,6 +109,7 @@ export function attachFamily(hooks:Hooks){
  function renderCurriculum(){
   q('curriculum-list').innerHTML=curriculumRows(family?.completed??[]);
   bindCurriculumPreviews(q('curriculum-list'));
+  shell.querySelectorAll<HTMLButtonElement>('[data-lab]').forEach(b=>b.onclick=()=>{hooks.openLesson(b.dataset.lab as LessonId);dialog('curriculum-dialog').close();q('code').focus({preventScroll:true});});
   shell.querySelectorAll<HTMLButtonElement>('[data-lesson]').forEach(b=>b.onclick=()=>{hooks.openLesson(b.dataset.lesson as LessonId);dialog('curriculum-dialog').close();q(hooks.canEdit()?'code':'preview-title').focus({preventScroll:true});});
  }
  function renderVerificationNotice(){
@@ -151,7 +153,7 @@ export function attachFamily(hooks:Hooks){
   ${arenaMarkup(family.participants??[{...family.profile,role:family.profile.role==='parent'?'parent':'student',rank:null,arena:arenaSummary(family.completed)}],family.profile.id,family.arena??arenaSummary(family.completed))}
   ${family.profile.role==='parent'?'<details class="arena-admin"><summary>Parent controls & student details</summary>':''}
   ${family.profile.role==='parent'?'<h3>Student details & login management</h3><p>Each participant keeps their own code and progress. Managing a login never changes points.</p>':''}
-  <div class="family-results" ${family.profile.role==='parent'?'':'hidden'}>${family.students.map(p=>{const rows=progressRows(p.completed),next=rows.find(r=>!r.complete);return `<article><strong>${escape(p.name)}</strong><span>${rows.filter(r=>r.complete).length} of ${rows.length} missions complete · ${p.experiments} runs</span><p>${next?`Next: ${escape(next.title)} · ${next.count}/3 challenges complete`:'All four missions complete. Try a changed case or revisit a favorite.'}</p>${family!.profile.role==='parent'?`<small>${p.lastActivity?'Last activity: '+escape(new Date(p.lastActivity).toLocaleString()):'No recorded activity yet'}</small><details><summary>View ${escape(p.name)}’s progress</summary>${progressMarkup(p.completed)}<p>Completion shows the robot met the objective. Ask your child to explain what changed and why.</p>${p.recent?.length?`<h4>Recent activity</h4><ul>${p.recent.map(a=>`<li>${escape(challengeLabels[a.target]??a.target)} · ${a.verified&&a.outcome==='reached'?'Completed':a.outcome==='reached'?'Practice passed':a.outcome==='missed'?'Tried again':escape(a.outcome)} · ${escape(new Date(a.at).toLocaleDateString())}</li>`).join('')}</ul>`:''}</details><details><summary>Manage student login</summary><small>${({waiting:'Waiting for first sign-in',ready:'Ready · student has signed in',existing:'Existing student'} as Record<string,string>)[family!.studentSignIns?.[p.id]??'existing']}</small>${family!.emailLogin?`<button data-code="${p.id}">New access code</button><button data-revoke="${p.id}">Revoke access</button>`:''}</details>`:''}</article>`;}).join('')||'<p>Add a student below to see their progress here.</p>'}</div>${family.profile.role==='parent'?'</details>':''}`;
+  <div class="family-results" ${family.profile.role==='parent'?'':'hidden'}>${family.students.map(p=>{const rows=progressRows(p.completed),next=rows.find(r=>!r.complete);return `<article><strong>${escape(p.name)}</strong><span>${rows.filter(r=>r.complete).length} of ${rows.length} missions complete · ${p.experiments} runs</span><p>${next?`Next: ${escape(next.title)} · ${next.count}/3 challenges complete`:'All four missions complete. Try a changed case or revisit a favorite.'}</p>${family!.profile.role==='parent'?`<small>${p.lastActivity?'Last activity: '+escape(new Date(p.lastActivity).toLocaleString()):'No recorded activity yet'}</small><details><summary>View ${escape(p.name)}’s progress</summary>${progressMarkup(p.completed)}<p>Completion shows the robot met the objective. Ask your child to explain what changed and why.</p>${p.recent?.length?`<h4>Recent activity</h4><ul>${p.recent.map(a=>`<li>${escape(challengeLabels[a.target]??a.target)} · ${a.verified&&a.outcome==='reached'?(a.target.startsWith('walk-')?'Load delivered':'Completed'):a.outcome==='reached'?'Practice passed':a.outcome==='missed'?'Tried again':escape(a.outcome)} · ${escape(new Date(a.at).toLocaleDateString())}</li>`).join('')}</ul>`:''}</details><details><summary>Manage student login</summary><small>${({waiting:'Waiting for first sign-in',ready:'Ready · student has signed in',existing:'Existing student'} as Record<string,string>)[family!.studentSignIns?.[p.id]??'existing']}</small>${family!.emailLogin?`<button data-code="${p.id}">New access code</button><button data-revoke="${p.id}">Revoke access</button>`:''}</details>`:''}</article>`;}).join('')||'<p>Add a student below to see their progress here.</p>'}</div>${family.profile.role==='parent'?'</details>':''}`;
   // Keep setup secondary once a family has students.
   if(family.profile.role==='parent'&&family.students.length)q('family-content').append(q('parent-onboarding'));
   q('arena-continue').onclick=()=>{const button=q('arena-continue');if(button.dataset.arenaLesson){hooks.openLesson(button.dataset.arenaLesson as LessonId,button.dataset.arenaTarget);dialog('family-dialog').close();}else{renderCurriculum();dialog('family-dialog').close();dialog('curriculum-dialog').showModal();}};
@@ -167,7 +169,7 @@ export function attachFamily(hooks:Hooks){
  function progressMarkup(completed:string[]){return progressRows(completed).map(row=>`<section class="mission-progress"><h4>${escape(row.title)} · ${row.complete?'✓ Complete':`${row.count}/3 challenges`}</h4><p>${escape(row.concept)}</p><ul class="rescue-checklist">${row.challenges.map(c=>`<li>${c.complete?'✓':'○'} ${escape(c.label)}</li>`).join('')}</ul></section>`).join('');}
  function renderHistory(){
   const rows=[...localHistory,...(family?.history??[])];const unique=[...new Map(rows.map(a=>[a.id,a])).values()].sort((a,b)=>(b.at??'').localeCompare(a.at??'')).slice(0,12);
-  historyDialog.innerHTML=`<div class="dialog-heading"><h2>Run history</h2><button id="history-close">Close ✕</button></div><p>Latest 12 runs ${family?'for your profile':'on this device'}. Code contains the values you tried; final robot measurements appear below. Console output keeps up to 4,000 characters. Arbitrary variables are not recorded.</p><div class="experiment-list">${unique.map((a,i)=>`<article><div><strong>${escape(challengeLabels[a.target]??a.target)} · ${a.language==='java'?'Java':'Python'}</strong><span>${a.verified&&a.outcome==='reached'?'✓ Challenge complete':a.outcome==='reached'?'Practice passed · '+(pending.some(row=>row.id===a.id)?'waiting to sync':family?.completed.includes(a.target)?'challenge already complete':family?'not server confirmed':'on this device'):a.outcome==='missed'?'Not yet':escape(a.outcome)}${a.seconds!==null?` · ${a.seconds.toFixed(2)} simulated seconds`:''}</span><small>${a.at?escape(new Date(a.at).toLocaleString()):''}</small><p>${escape(valuesText(a.values??{}))}</p><details><summary>Code & console from this run</summary><pre class="history-code">${escape(a.source)}</pre><h4>Console output</h4><pre>${escape(a.output||a.error||'No printed output.')}</pre></details></div><button data-history="${i}">Restore this code</button></article>`).join('')||'<p>Your runs will appear here after you Run.</p>'}</div>`;
+  historyDialog.innerHTML=`<div class="dialog-heading"><h2>Run history</h2><button id="history-close">Close ✕</button></div><p>Latest 12 runs ${family?'for your profile':'on this device'}. Code contains the values you tried; final robot measurements appear below. Console output keeps up to 4,000 characters. Arbitrary variables are not recorded.</p><div class="experiment-list">${unique.map((a,i)=>`<article><div><strong>${escape(challengeLabels[a.target]??a.target)} · ${a.language==='java'?'Java':'Python'}</strong><span>${a.verified&&a.outcome==='reached'?(a.target.startsWith('walk-')?'✓ Checked load delivery':'✓ Challenge complete'):a.outcome==='reached'?'Practice passed · '+(pending.some(row=>row.id===a.id)?'waiting to sync':family?.completed.includes(a.target)?'challenge already complete':family?'not server confirmed':'on this device'):a.outcome==='missed'?'Not yet':escape(a.outcome)}${a.seconds!==null?` · ${a.seconds.toFixed(2)} simulated seconds`:''}</span><small>${a.at?escape(new Date(a.at).toLocaleString()):''}</small><p>${escape(valuesText(a.values??{}))}</p><details><summary>Code & console from this run</summary><pre class="history-code">${escape(a.source)}</pre><h4>Console output</h4><pre>${escape(a.output||a.error||'No printed output.')}</pre></details></div><button data-history="${i}">Restore this code</button></article>`).join('')||'<p>Your runs will appear here after you Run.</p>'}</div>`;
   q('history-close').onclick=()=>historyDialog.close();
   historyDialog.querySelectorAll<HTMLButtonElement>('[data-history]').forEach(button=>button.onclick=async()=>{
    const a=unique[Number(button.dataset.history)],who=identity,id=targetLesson(a.target),before=hooks.draft();if(!hooks.canEdit(id)){progressMessage('Finish the previous mission before restoring this run.');return;}
@@ -199,6 +201,11 @@ export function attachFamily(hooks:Hooks){
   button.disabled=checking||!hooks.canEdit()||score?.points!==null&&score?.points!==undefined;
   button.textContent=score?.points!==null&&score?.points!==undefined?'Challenge checked ✓':'Check & save progress';
   let guide=document.getElementById('score-guide');if(!guide){guide=document.createElement('p');guide.id='score-guide';q('progress-sync').after(guide);}
+  if(isWalkingLevel(hooks.lesson())){
+   button.textContent=hooks.lesson()==='walk-adapt'?'Check both loads':'Check delivery';
+   guide.textContent='Checked lab deliveries save to your profile. Walking Lab awards no family points.';
+   return;
+  }
   guide.textContent=family?score?.points!==null&&score?.points!==undefined?'Earned points stay yours. Run is free practice.':`Run is free practice. ${score?.checks??0} scored checks · ${score?.available??100} points available on your next check. Checks 1–10 earn 100, then 10 fewer every ten, down to 50. Help is free.`:'Sign in to score. Run is free practice.';
  }
  q('verify-cloud').onclick=async()=>{
@@ -206,11 +213,26 @@ export function attachFamily(hooks:Hooks){
   if(hooks.running()){progressMessage('Finish or stop your practice run before checking.');return;}
   const draft={...hooks.draft()},who=identity,beforeBadges=family.arena?.badges.length??0;
   checking=true;hooks.checking(true);checkId=crypto.randomUUID();checkRevision=(family.checkRevision??0)+1;cancelPromise=undefined;checkAbort=new AbortController();q('stop-check').hidden=false;updateCheckButton();
-  const submittedId=checkId;
-  progressMessage('Checking this code for points… Your draft is kept.');
+  let submittedId=checkId;
+  progressMessage(isWalkingLevel(draft.lesson)?'Checking this delivery…':'Checking this code for points… Your draft is kept.');
   try{
-   const result=await request('/verify',{...draft,id:checkId,checkRevision:checkRevision-1},checkAbort.signal);if(who!==identity)return;
+   let result=await request('/verify',{...draft,id:checkId,checkRevision:checkRevision-1},checkAbort.signal);if(who!==identity)return;
    await refresh();if(who!==identity)return;
+   if(isWalkingLevel(draft.lesson)){
+    if(checkAbort?.signal.aborted)return;
+    if(draft.lesson==='walk-adapt'&&result.outcome==='reached'&&!checkAbort?.signal.aborted){
+     const other=walkingTargets[draft.lesson].find(t=>t!==draft.target)!;
+     checkId=crypto.randomUUID();submittedId=checkId;checkRevision=(family!.checkRevision??0)+1;
+     progressMessage('Checking the other load with the same source…');
+     result=await request('/verify',{...draft,target:other,id:checkId,checkRevision:checkRevision-1},checkAbort.signal);
+     if(who!==identity)return;
+     await refresh();if(who!==identity)return;
+    }
+    if(checkAbort?.signal.aborted)return;
+    const confirmed=draft.lesson==='walk-adapt'?walkingTargets[draft.lesson].every(t=>family!.completed.includes(t)):family!.completed.includes(draft.target);
+    progressMessage(result.outcome==='reached'&&confirmed?(draft.lesson==='walk-adapt'?'Same controller delivered both loads. Lab completion saved.':'Delivery checked and saved.'):'Delivery unconfirmed. '+(result.error||'Inspect the contact timeline in practice.'));
+    return;
+   }
    const bonus=(family!.arena?.badges.length??0)>beforeBadges?200:0,earned=result.pointsEarned??0;
    const score=family!.arena?.missions.flatMap(m=>m.challenges).find(c=>c.target===draft.target);
    progressMessage(result.outcome==='reached'?earned?`Challenge complete · +${earned-bonus} points.${bonus?' Mission badge earned · +200 bonus.':''}`:'Challenge already recorded. No extra points.':result.outcome==='missed'?`Check counted. ${score?.checks??''} scored checks · ${score?.available??''} points available. Practice with Run and try again.`:`Check not counted. ${result.error||'Fix the code and try again.'}`);

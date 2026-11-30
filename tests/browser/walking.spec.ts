@@ -1,0 +1,101 @@
+import {test,expect,type Page} from '@playwright/test';
+import {getLesson} from '../../src/lessons.ts';
+import {walkingLevels,walkingTargets} from '../../src/walking-levels.ts';
+import {mkdir} from 'node:fs/promises';
+const screenshots='work/walking-lab/screenshots';
+async function finished(page:Page){
+  await expect(page.locator('#status-pill')).toHaveText('FINISHED',{timeout:70000});
+}
+for(const lang of ['python','java'] as const)test('Walking Lab '+lang+' route, turn and adaptive controller',async({page})=>{
+  test.setTimeout(300000);
+  await page.goto('/');await page.locator('#language').selectOption(lang);
+  await page.locator('#execution-speed').selectOption('2');
+  for(const id of walkingLevels){
+    const info=getLesson(id);
+    await page.locator('#labs-level').selectOption(id);
+    await expect(page.locator('#code')).toHaveValue(info.starters[lang]);
+    if(id==='walk-turn'){
+      expect(await page.locator('#code').evaluate((t:HTMLTextAreaElement)=>t.value.slice(t.selectionStart,t.selectionEnd))).toMatch(/(def turn_left|void turnLeft)/);
+    }
+    if(id==='walk-adapt')await page.locator('#target').selectOption(walkingTargets[id][1]);
+    await page.locator('#run').click();await finished(page);
+    await expect(page.locator('#feedback-text')).toContainText(id==='walk-route'?'bridge edge':'support area');
+    await page.locator('#walk-stable').click();await expect(page.locator('#walk-sample')).toContainText('stable');
+    await page.locator('#walk-unstable').click();
+    await expect(page.locator('#walk-line')).toContainText(/Line \d+/);
+    if(id==='walk-turn'){
+      await page.locator('#walk-diagnostics details').evaluate((d:HTMLDetailsElement)=>d.open=true);
+      await expect(page.locator('#walk-timeline path')).toHaveCount(4);
+      await mkdir(screenshots,{recursive:true});
+      await page.locator('#walk-diagnostics').screenshot({path:screenshots+'/contacts-'+lang+'.png'});
+    }
+    await page.locator('#code').fill(info.reference[lang]);
+    if(id==='walk-adapt'){
+      await page.locator('#walk-pair').click();
+      await expect(page.locator('#walk-pair-status')).toContainText('passed · Left-loaded crate passed · same source',{timeout:100000});
+    }else{await page.locator('#run').click();await finished(page);}
+    await expect(page.locator('#feedback')).toHaveClass(/success/);
+    await expect(page.locator('#run-observation')).toContainText('Parked at (16.0, 12.0) cm');
+    if(id==='walk-route'){
+      const time=await page.locator('#time-value').innerText();
+      await page.locator('#execution-speed').selectOption('1');await page.locator('#run').click();await finished(page);
+      expect(await page.locator('#time-value').innerText()).toBe(time);
+      await page.locator('#execution-speed').selectOption('2');
+    }
+  }
+});
+test('Walking Lab guest drafts, restore, keyboard, Stop and narrow recovery',async({page})=>{
+  test.setTimeout(90000);await page.goto('/');const code=page.locator('#code');
+  for(const id of walkingLevels)for(const lang of ['python','java'] as const){
+    await page.locator('#labs-level').selectOption(id);await page.locator('#language').selectOption(lang);
+    await code.fill(lang==='java'?'// '+id:'# '+id);
+    await page.locator('#target').selectOption(walkingTargets[id][lang==='java'?0:1]);
+  }
+  await page.reload();
+  await page.locator('#curriculum-open').click();await page.locator('[data-lab="walk-turn"]').click();
+  await expect(page.locator('#labs-level')).toHaveValue('walk-turn');
+  for(const id of walkingLevels)for(const lang of ['python','java'] as const){
+    await page.locator('#labs-level').selectOption(id);await page.locator('#language').selectOption(lang);
+    await expect(code).toHaveValue(lang==='java'?'// '+id:'# '+id);
+    await expect(page.locator('#target')).toHaveValue(walkingTargets[id][lang==='java'?0:1]);
+  }
+  await page.locator('#labs-level').selectOption('walk-turn');await page.locator('#language').selectOption('python');
+  await page.locator('#restore').click();await expect(code).toHaveValue(getLesson('walk-turn').starters.python);
+  await page.locator('#walk-copy').click();await expect(code).toHaveValue(getLesson('walk-turn').starters.python);
+  await page.locator('#return-draft').click();await expect(code).toHaveValue('# walk-adapt');
+  await page.locator('#labs-level').selectOption('walk-route');await page.locator('#restore').click();
+  await code.press('Control+Enter');await expect(page.locator('#status-pill')).toHaveText('RUNNING');
+  await page.locator('#pause').click();await expect(page.locator('#pause')).toHaveText('Resume');
+  await page.locator('#step').click();await expect(page.locator('#execution-status')).toContainText(/line/);
+  await page.locator('#stop').click();await expect(page.locator('#status-pill')).toHaveText('STOPPED');
+  await code.fill('from robot import walk_forward\nawait walk_forward(0)');await page.locator('#run').click();await expect(page.locator('#status-pill')).toHaveText('ERROR');
+  await page.locator('#history-open').click();await expect(page.locator('#run-history')).toContainText('Beginner · Right load');
+  await page.locator('#run-history [data-history]').first().click();
+  await expect(code).toHaveValue('from robot import walk_forward\nawait walk_forward(0)');
+  await expect(page.locator('#target')).toHaveValue('walk-route-right');
+  await page.locator('#restore').click();await page.locator('#reset').click();
+  await mkdir(screenshots,{recursive:true});
+  for(const width of [1440,390]){
+    await page.setViewportSize({width,height:width===390?844:1000});
+    await page.locator('#view-reset').click();await page.locator('#scene canvas').focus();await page.keyboard.press('Home');
+    await page.locator('h1').scrollIntoViewIfNeeded();
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
+    await page.screenshot({path:screenshots+'/workbench-'+width+'.png'});
+  }
+});
+test('unsupported Python tracing still finishes a legal slow crawl',async({page})=>{
+  test.setTimeout(70000);
+  await page.route('**/worker.js',async route=>{const response=await route.fetch();const body=(await response.text()).replace('can_run_sync()\n`);','False\n`);');await route.fulfill({response,body});});
+  await page.goto('/?lab=walk-route');await page.locator('#code').fill(getLesson('walk-route').reference.python);
+  await page.locator('#run').click();await finished(page);
+  await expect(page.locator('#feedback')).toHaveClass(/success/);await expect(page.locator('#time-value')).toHaveText('21.52s');
+});
+test('paired run keeps the selected case and the first failed line when the second case passes',async({page})=>{
+  test.setTimeout(90000);await page.goto('/?lab=walk-adapt');
+  await page.locator('#target').selectOption('walk-adapt-right');await page.locator('#execution-speed').selectOption('2');
+  await page.locator('#walk-pair').click();await expect(page.locator('#walk-pair-status')).toContainText('missed · Left-loaded crate passed · same source',{timeout:70000});
+  await expect(page.locator('#feedback')).toHaveClass(/try-again/);await expect(page.locator('#target')).toHaveValue('walk-adapt-right');
+  await page.locator('#walk-unstable').click();await expect(page.locator('#walk-line')).toContainText('lift_foot');
+  await page.locator('#reset').click();await expect(page.locator('#walk-line')).toHaveText('Starting stance');await expect(page.locator('#walk-unstable')).toBeDisabled();
+  await page.reload();await expect(page.locator('#target')).toHaveValue('walk-adapt-right');
+});
