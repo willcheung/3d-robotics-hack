@@ -23,7 +23,10 @@ mini.querySelectorAll('[data-part]').forEach(el=>{el.removeAttribute('tabindex')
 const root=document.querySelector<HTMLElement>('.lab-cards')!;
 let tape:Sample[]=[];
 const switches=bindSwitches(root,sample=>{
-  if(tape.length>=MAX_SAMPLES)tape=[];
+  if(tape.length>=MAX_SAMPLES){
+    document.querySelector('#home-winner')!.textContent='Recording full. Open the replay.';
+    return;
+  }
   tape.push(sample);
   const rounds=starterPreview('buzzer',2,tape),row=rounds.at(-1)!;
   const steal=rounds.some((next,i)=>i>0 && rounds[i-1].winner!==0 && next.winner!==rounds[i-1].winner && next.winner===row.winner);

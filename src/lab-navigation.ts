@@ -31,7 +31,7 @@ export function placeUrl(place:Place) {
 }
 export function remember(prefix:string,place:Place) {
   saveLocal(prefix+'.place',JSON.stringify(place));
-  saveLocal(prefix+'.language',place.lang);
+  if(place.lab==='robot')saveLocal(prefix+'.language',place.lang);
 }
 // Local review runs without a provider. Hosted visitors resolve their identity
 // with the existing session before any private on-device draft is displayed.
