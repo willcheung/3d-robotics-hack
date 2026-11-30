@@ -6,7 +6,7 @@ async function run(page:Page,source?:string){if(source!==undefined)await page.lo
  if((await page.locator('#feedback').getAttribute('class'))?.split(' ').includes('success')){await page.locator('#verify-cloud').click();await expect(page.locator('#stop-check')).toBeHidden();}}
 for(const language of ['python','java'] as const){
  test(`Mission 2 ${language}: real starter, prediction, both branches, transfer, badges and reset`,async({page})=>{
-  await page.goto('/');await openMission(page,'L02');await page.locator('#language').selectOption(language);
+  await page.goto('/?lab=robot');await openMission(page,'L02');await page.locator('#language').selectOption(language);
   await expect(page.locator('#mission-job')).toContainText('30°');await expect(page.locator('#pointer-value')).toHaveText('30.0°');
   await expect(page.locator('.real-world')).toContainText('robot arm');await expect(page.locator('#value-guide')).not.toContainText('turn_ticks');await expect(page.locator('#value-guide')).toContainText('50 ticks = 1 second');await expect(page.locator('#motor-label')).toContainText('SENSOR · angle()');
 
@@ -31,7 +31,7 @@ for(const language of ['python','java'] as const){
 }
 for(const language of ['python','java'] as const){
  test(`Mission 2 ${language}: comparison value chooses a branch, not a destination`,async({page})=>{
-  await page.goto('/');await openMission(page,'L02');await page.locator('#language').selectOption(language);
+  await page.goto('/?lab=robot');await openMission(page,'L02');await page.locator('#language').selectOption(language);
   const decision=language==='python'?'decision_angle':'decisionAngle';
   await expect(page.locator('#value-guide')).toContainText(decision);
   const nearby=sensorReference[language].replace(`${decision} = 60`,`${decision} = 70`);
@@ -59,7 +59,7 @@ for(const language of ['python','java'] as const){
  });
 }
 test('four independent drafts, reload, curriculum navigation and storage denial',async({page})=>{
- await page.goto('/');await page.locator('#code').fill('# mission one python');await page.locator('#language').selectOption('java');await page.locator('#code').fill('// mission one java');
+ await page.goto('/?lab=robot');await page.locator('#code').fill('# mission one python');await page.locator('#language').selectOption('java');await page.locator('#code').fill('// mission one java');
  await page.locator('#curriculum-open').click();await page.locator('[data-lesson="L02"]').click();await expect(page.locator('#code')).toHaveValue(/double reading = Robot.angle/);await page.locator('#code').fill('// mission two java');
  await page.locator('#language').selectOption('python');await page.locator('#code').fill('# mission two python');await page.reload();await expect(page.locator('html')).toHaveAttribute('data-current-mission','L02');await expect(page.locator('#code')).toHaveValue('# mission two python');
  await page.locator('#language').selectOption('java');await expect(page.locator('#code')).toHaveValue('// mission two java');
@@ -69,7 +69,7 @@ test('four independent drafts, reload, curriculum navigation and storage denial'
  await page.setViewportSize({width:390,height:844});await page.emulateMedia({reducedMotion:'reduce'});expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);await page.locator('#code').fill(sensorReference.python);await page.locator('.world-panel').screenshot({path:'test-results/s03-diagram-narrow.png'});await page.screenshot({path:'test-results/s03-narrow.png',fullPage:true});
 });
 for(const language of ['python','java'] as const)test(`Mission 2 ${language}: invalid input, stop and mission switch preserve source without badges`,async({page})=>{
- await page.goto('/');await openMission(page,'L02');await page.locator('#language').selectOption(language);
+ await page.goto('/?lab=robot');await openMission(page,'L02');await page.locator('#language').selectOption(language);
  const good=sensorReference[language],bad=good.replace(language==='python'?'await wait(50)':'Robot.waitTicks(50)',language==='python'?'await wait(0)':'Robot.waitTicks(0)');
  await page.locator('#code').fill(bad);await page.locator('#run').click();await expect(page.locator('#status-pill')).toHaveText('ERROR');await expect(page.locator('#code')).toHaveValue(bad);await expect(page.locator('#practice-progress')).toContainText('0 of 3');
  const forever=language==='python'?'while True: pass':'public class Main { public static void main(String[] args) { while(true) {} } }';

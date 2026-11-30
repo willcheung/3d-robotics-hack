@@ -25,7 +25,7 @@ test.beforeAll(async()=>{
 test.afterAll(async()=>{if(paths.size)await del([...paths]);});
 for(const language of ['python','java'] as const)for(const id of ['L01','L02','L03','L04'] as const){
  test(`hosted trace ${id} ${language}: actual lines, speed changes, motion Pause, Step and recovery`,async({page,context})=>{
-  test.setTimeout(150000);await protect(context);await fixtureParent(context,store,parentCode,origin);await page.goto('/');
+  test.setTimeout(150000);await protect(context);await fixtureParent(context,store,parentCode,origin);await page.goto('/?lab=robot');
   await expect(page.locator('#profile-label')).toHaveText('Trace pilot · private family');await openMission(page,id);await page.locator('#language').selectOption(language);
   const source=getLesson(id).reference[language],rows=source.split('\n');
   const waitLine=rows.findIndex(row=>language==='python'?row.trim().startsWith('await wait('):row.trim().startsWith('Robot.waitTicks('))+1;

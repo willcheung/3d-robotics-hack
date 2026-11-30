@@ -11,7 +11,7 @@ type Language='python'|'java';
 type Draft={source:string;revision:number;target?:string};
 type Attempt={id:string;source:string;language:Language;target:string;outcome:string;seconds:number|null;error?:string;verified?:boolean;at?:string;values?:Partial<RunValues>;output?:string;owner?:string|null};
 type Family=Omit<OnboardingFamily,'students'> & {recoveryEmail?:string|null;profile:{id:string;name:string;role:string};drafts:Partial<Record<string,Draft>>;history:Attempt[];students:{id:string;name:string;completed:string[];experiments:number;lastActivity?:string|null;missionCompleted?:Record<string,string>;recent?:{target:string;outcome:string;verified:boolean;at:string}[]}[];completed:string[];arena?:ArenaSummary;checkRevision?:number;participants?:ArenaParticipant[]};
-type Hooks={draft:()=>{source:string;language:Language;target:string;lesson:LessonId};lesson:()=>LessonId;openLesson:(lesson:LessonId,target?:string)=>void;draftFor:(language:Language,lesson?:LessonId)=>string;targetFor:(language:Language,lesson?:LessonId)=>string;load:(language:Language,source:string,lesson?:LessonId,target?:string)=>void;profile:(id:string|null,drafts:Family['drafts'],completed:string[])=>void;progress:(completed:string[],signedIn:boolean,pending?:string[])=>void;running:()=>boolean;checking:(active:boolean)=>void;canEdit:(lesson?:LessonId)=>boolean;stop:()=>void};
+type Hooks={ready?:()=>void;draft:()=>{source:string;language:Language;target:string;lesson:LessonId};lesson:()=>LessonId;openLesson:(lesson:LessonId,target?:string)=>void;draftFor:(language:Language,lesson?:LessonId)=>string;targetFor:(language:Language,lesson?:LessonId)=>string;load:(language:Language,source:string,lesson?:LessonId,target?:string)=>void;profile:(id:string|null,drafts:Family['drafts'],completed:string[])=>void;progress:(completed:string[],signedIn:boolean,pending?:string[])=>void;running:()=>boolean;checking:(active:boolean)=>void;canEdit:(lesson?:LessonId)=>boolean;stop:()=>void};
 const hosted=import.meta.env.VITE_HOSTED==='1';
 const escape=(v:string)=>v.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 export function attachFamily(hooks:Hooks){
@@ -256,6 +256,6 @@ export function attachFamily(hooks:Hooks){
  window.addEventListener('online',onReturn);window.addEventListener('focus',onReturn);
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&family)void saves.flush().catch(()=>{});});
  window.addEventListener('hashchange',()=>{readRecoveryLink();onboarding.readLink();if(retiredRecoveryLink||onboarding.hasLink()){render();if(!dialog('family-dialog').open)dialog('family-dialog').showModal();}});
- if(hosted)void refresh().catch(()=>{render();}).finally(()=>{if((retiredRecoveryLink||onboarding.hasLink())&&!dialog('family-dialog').open)dialog('family-dialog').showModal();});else render();
+ if(hosted)void refresh().catch(()=>{render();}).finally(()=>{hooks.ready?.();if((retiredRecoveryLink||onboarding.hasLink())&&!dialog('family-dialog').open)dialog('family-dialog').showModal();});else render();
  return {record,draftChanged,profileId:()=>family?.profile.id??null,isChecking:()=>checking};
 }

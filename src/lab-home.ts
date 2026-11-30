@@ -14,7 +14,7 @@ document.querySelector('#app')!.innerHTML=`
 <div class="demo-line"><button id="aim">Aim searchlight ↻</button><output id="aim-state">0° / 60°</output></div>
 <a class="entry-link" href="/?lab=robot&exercise=L01&target=beacon">Open robot course <span>↗</span></a></div></article>
 <article class="lab-card"><div class="card-scene walking"><img src="/walking-review.png" alt="Relay, the four-legged bridge robot, in the separate Walking Lab review"></div>
-<div class="card-copy"><h2>Walking Lab</h2><p>Take one step with Relay, the four-legged robot carrying supplies across a bridge.</p><div class="demo-line"><span class="availability">Under local review</span></div><p class="entry-note">Beginner opens here after Walking Lab lands.</p></div></article>
+<div class="card-copy"><h2>Walking Lab</h2><p>Take one step with Relay, the four-legged robot carrying supplies across a bridge.</p><div class="demo-line"><span class="availability">Under local review</span></div><p class="entry-note">Beginner opens here when review is complete.</p></div></article>
 <article class="lab-card"><div class="card-scene mini-board" id="mini-board">${boardView(true,2)}</div>
 <div class="card-copy"><h2>Circuit Lab</h2><p>Press Blue, then Red. Can the second player steal the point?</p><div class="demo-line"><button class="switch blue" data-switch="1">Blue</button><button class="switch red" data-switch="2">Red</button><output id="home-winner" aria-live="polite">No winner</output></div>
 <a class="entry-link" id="open-circuit" href="/?lab=circuit&exercise=buzzer">Open buzzer code <span>↗</span></a></div></article></div></main>`;
@@ -25,9 +25,10 @@ let tape:Sample[]=[];
 const switches=bindSwitches(root,sample=>{
   if(tape.length>=MAX_SAMPLES)tape=[];
   tape.push(sample);
-  const row=starterPreview('buzzer',2,tape).at(-1)!;
+  const rounds=starterPreview('buzzer',2,tape),row=rounds.at(-1)!;
+  const steal=rounds.some((next,i)=>i>0 && rounds[i-1].winner!==0 && next.winner!==rounds[i-1].winner && next.winner===row.winner);
   mini.dataset.lit=playerName(row.winner);
-  document.querySelector('#home-winner')!.textContent=row.winner?playerName(row.winner)+' leads':'No winner';
+  document.querySelector('#home-winner')!.textContent=steal?playerName(row.winner)+' stole the point!':row.winner?playerName(row.winner)+' leads':'No winner';
   document.querySelector<HTMLAnchorElement>('#open-circuit')!.href='/?lab=circuit&exercise=buzzer&tape='+tape.join('');
 });
 document.querySelector('#open-circuit')!.addEventListener('click',()=>switches.flush());
@@ -48,7 +49,7 @@ document.querySelector<HTMLButtonElement>('#aim')!.onclick=()=>{
 };
 async function showContinue(){
   const a=document.querySelector<HTMLAnchorElement>('#continue')!;a.hidden=true;
-  try{const place=readPlace(prefixFor(await activeProfile()));if(place){a.href=placeUrl(place);a.textContent='Continue '+(place.lab==='robot'?'Robot Missions':'Circuit Lab')+' →';a.hidden=false;}}catch{}
+  try{const profile=await activeProfile();const place=readPlace(prefixFor(profile));if(place||profile){a.href=place?placeUrl(place):'/?lab=robot';a.textContent='Continue '+(place?.lab==='circuit'?'Circuit Lab':'Robot Missions')+' →';a.hidden=false;}}catch{}
 }
-void showContinue();window.addEventListener('pageshow',showContinue);
+void showContinue();window.addEventListener('pageshow',showContinue);window.addEventListener('focus',showContinue);
 

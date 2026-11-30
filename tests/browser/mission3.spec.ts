@@ -15,7 +15,7 @@ async function run(page:Page,source?:string){
 for(const lang of ['python','java'] as const){
  test(`Mission 3 ${lang}: starter to all patrols, hints, actual stops, camera and reset`,async({page})=>{
   test.setTimeout(180000);
-  await page.goto('/');await openMission(page,'L03');await page.locator('#language').selectOption(lang);
+  await page.goto('/?lab=robot');await openMission(page,'L03');await page.locator('#language').selectOption(lang);
   await expect(page.locator('#mission-job')).toContainText('rangers');await expect(page.locator('.real-world')).toContainText('inspection camera');await expect(page.locator('#value-guide')).toContainText('25 consecutive ticks');
   await expect(page.locator('#code')).toHaveValue(/repeats = 1/);await expect(page.locator('#show-solution')).toBeDisabled();
   await readHints(page);
@@ -33,7 +33,7 @@ for(const lang of ['python','java'] as const){
  });
  test(`Mission 3 ${lang}: invalid input, too few/excess loops, Stop and reset preserve drafts`,async({page})=>{
   test.setTimeout(180000);
-  await page.goto('/');await openMission(page,'L03');await page.locator('#language').selectOption(lang);
+  await page.goto('/?lab=robot');await openMission(page,'L03');await page.locator('#language').selectOption(lang);
   for(const n of [0,2,4]){await run(page,patrolReference[lang].replace('repeats = 3',`repeats = ${n}`));await expect(page.locator('#feedback')).not.toHaveClass(/success/);if(n===4){await expect(page.locator('#feedback-title')).toHaveText('All checkpoints logged. Check the final stop.');await expect(page.locator('#feedback')).toContainText('150.0°');}else await expect(page.locator('#feedback-title')).toHaveText('Some checkpoints still need light.');}
   await run(page,patrolReference[lang].replace(lang==='python'?'await wait(25)':'Robot.waitTicks(25)',lang==='python'?'await wait(10)':'Robot.waitTicks(10)'));await expect(page.locator('#feedback')).toContainText('10/25 ticks');await expect(page.locator('#patrol-progress .logged')).toHaveCount(0);
   const broken=lang==='python'?'for checkpoint in range(3)\n    pass':'public class Main { broken syntax }';
@@ -45,7 +45,7 @@ for(const lang of ['python','java'] as const){
  });
 }
 test('six local drafts, curriculum, reload and narrow fallback retain all missions',async({page})=>{
- await page.goto('/');for(const id of ['L01','L02','L03'])for(const lang of ['python','java']){await openMission(page,id);await page.locator('#language').selectOption(lang);await page.locator('#code').fill(`${lang==='python'?'#':'//'} ${id} ${lang} draft`);}
+ await page.goto('/?lab=robot');for(const id of ['L01','L02','L03'])for(const lang of ['python','java']){await openMission(page,id);await page.locator('#language').selectOption(lang);await page.locator('#code').fill(`${lang==='python'?'#':'//'} ${id} ${lang} draft`);}
  await page.reload();await expect(page.locator('html')).toHaveAttribute('data-current-mission','L03');
  for(const id of ['L01','L02','L03'])for(const lang of ['python','java']){await openMission(page,id);await page.locator('#language').selectOption(lang);await expect(page.locator('#code')).toHaveValue(`${lang==='python'?'#':'//'} ${id} ${lang} draft`);}
  await page.locator('#curriculum-open').click();await expect(page.locator('[data-lesson="L03"]')).toBeVisible();await expect(page.locator('[data-lesson="L04"]')).toBeVisible();await page.locator('[data-lesson="L03"]').click();

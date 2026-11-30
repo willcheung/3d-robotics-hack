@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test.beforeEach(async ({ page }) => { await page.goto('/'); });
+test.beforeEach(async ({ page }) => { await page.goto('/?lab=robot'); });
 
 test('both languages show readable tokens, preserve exact source and treat pasted HTML as text', async ({ page }) => {
   const editor = page.locator('#code'), mirror = page.locator('#highlighted-code');

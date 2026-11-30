@@ -69,6 +69,23 @@ export class CircuitReplay {
     }
   }
 }
+export function explainReplay(rows:readonly Observation[],experiment:ExperimentId,wire:Wire) {
+  if(experiment!=='buzzer') {
+    const press=rows.find(row=>row.levels===1);
+    if(!press)return '';
+    if(wire===3&&press.reads.includes('D2 LOW')&&!press.blueLamp) return 'D3 went HIGH. The rule read D2 LOW, so D8 stayed off.';
+    return 'Blue was pressed and D8 was '+(press.blueLamp?'ON.':'OFF.');
+  }
+  for(let i=1;i<rows.length;i++){
+    const before=rows[i-1],after=rows[i];
+    if(!before.winner||!after.event.includes('pressed'))continue;
+    const challenger=before.winner===1?'Red':'Blue';
+    if(!after.event.includes(challenger+' pressed'))continue;
+    if(after.winner===before.winner)return playerName(before.winner)+' kept the point when '+challenger+' pressed.';
+    if(playerName(after.winner)===challenger)return challenger+' took the point from '+playerName(before.winner)+'.';
+  }
+  return '';
+}
 export function starterPreview(experiment: ExperimentId, wire: Wire, tape: readonly Sample[]) {
   const board = new CircuitReplay(experiment, wire, tape);
   for (const _ of tape) {

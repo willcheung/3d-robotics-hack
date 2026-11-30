@@ -21,16 +21,16 @@ export function boardView(two:boolean,wire:Wire) {
   <path d="M31 115h50v34H31Z" fill="#aab5b9" stroke="#e4e7df"/><path d="M31 120h8v25h-8Z" fill="#50606a"/><rect x="38" y="187" width="45" height="28" rx="4" fill="#15232b"/><rect x="38" y="189" width="6" height="24" fill="#393e43"/>
   <g fill="#a2b3b3" stroke="#193438"><circle cx="103" cy="196" r="7"/><circle cx="119" cy="196" r="7"/></g>
   ${part('chip',`<rect x="143" y="171" width="105" height="31" rx="4" fill="#182329" stroke="#a6b8ab"/>${Array.from({length:14},(_,i)=>`<path d="M${148+i*7.2} 169v4m0 27v4" stroke="#d0d3bb" stroke-width="3"/>`).join('')}<text x="196" y="190" text-anchor="middle" class="chip-title">ATmega328P</text>`)}
-  ${part('pins',`<rect x="107" y="99" width="98" height="14" rx="2" fill="#151e22"/><rect x="205" y="99" width="81" height="14" rx="2" fill="#151e22"/>${sockets(110,103,9)}${sockets(205,103,8)}<text x="205" y="125" class="silk-small">DIGITAL I/O</text>`)}
+  ${part('pins',`<rect x="97" y="99" width="103" height="14" rx="2" fill="#151e22"/><rect x="205" y="99" width="81" height="14" rx="2" fill="#151e22"/>${sockets(100,103,10)}${sockets(205,103,8)}<text x="205" y="125" class="silk-small">DIGITAL I/O</text>`)}
   ${part('power',`<rect x="136" y="217" width="79" height="14" rx="2" fill="#152128"/>${sockets(139,221,8)}<text x="147" y="212" class="silk-small">5V · GND</text>`)}
   <rect x="224" y="217" width="60" height="14" rx="2" fill="#152128"/>${sockets(227,221,6)}
   ${wirePath(`M${selectedX} 106V78Q${selectedX} 70 ${selectedX+8} 70H330V92`,'#72aefb')}
   ${two?wirePath('M238 106V84Q238 77 246 77H368V155','#ff8d7c'):''}
-  ${wirePath('M190 106V84Q190 77 182 77H115','#8bd9f4')}
-  ${two?wirePath('M180 106V91H77V76','#ffad92'):''}
+  ${wirePath('M190 106V84Q190 77 182 77H121','#8bd9f4')}
+  ${two?wirePath('M180 106V91H83V76','#ffad92'):''}
   ${part('lamp',led(115,'D8','blue')+(two?led(77,'D9','red'):''))}
-  <g class="board-button blue"><rect x="308" y="92" width="45" height="42" rx="5" fill="#24313a" stroke="#8db6c4"/><circle cx="330" cy="111" r="13" fill="#477ba7"/><text x="330" y="153" text-anchor="middle">D${wire}</text></g>
-  ${two?'<g class="board-button red"><rect x="346" y="155" width="42" height="40" rx="5" fill="#24313a" stroke="#d9a19b"/><circle cx="367" cy="174" r="12" fill="#b45b50"/><text x="367" y="213" text-anchor="middle">D4</text></g>':''}
+  <g class="board-button blue" data-switch="1" tabindex="0" role="button" aria-label="Blue board switch"><rect x="308" y="92" width="45" height="42" rx="5" fill="#24313a" stroke="#8db6c4"/><circle cx="330" cy="111" r="13" fill="#477ba7"/><text x="330" y="153" text-anchor="middle">D${wire}</text></g>
+  ${two?'<g class="board-button red" data-switch="2" tabindex="0" role="button" aria-label="Red board switch"><rect x="346" y="155" width="42" height="40" rx="5" fill="#24313a" stroke="#d9a19b"/><circle cx="367" cy="174" r="12" fill="#b45b50"/><text x="367" y="213" text-anchor="middle">D4</text></g>':''}
   </svg>`;
 }
 

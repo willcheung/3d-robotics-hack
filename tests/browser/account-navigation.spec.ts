@@ -8,7 +8,7 @@ test.beforeEach(async({page})=>{
 
 test('one guest entry supports keyboard choices, dismissal, and modal return without changing the draft',async({page})=>{
   const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.goto('/');await page.locator('#code').fill('# keep this guest experiment');
+  await page.goto('/?lab=robot');await page.locator('#code').fill('# keep this guest experiment');
   const entry=page.getByRole('banner').getByRole('button',{name:'Sign in / Sign up',exact:true});
   await expect(page.getByRole('banner').getByRole('button')).toHaveCount(2);
   await expect(page.locator('#parent-signin-open')).toBeHidden();
@@ -44,7 +44,7 @@ for(const role of ['student','parent'])test(`${role} keeps direct progress acces
     if(new URL(route.request().url()).pathname.endsWith('/logout')){signedIn=false;return route.fulfill({json:{ok:true}});}
     return route.fulfill(signedIn?{json:{profile:{id:'nav-'+role,name:'Navigation '+role,role},drafts:{},history:[],students:[],completed:[]}}:{status:401,json:{error:'Sign in to continue.'}});
   });
-  await page.goto('/');const entry=page.locator('#family-open');
+  await page.goto('/?lab=robot');const entry=page.locator('#family-open');
   await expect(entry).toHaveText(role==='parent'?'Parent dashboard':'My progress');await expect(entry).toHaveAttribute('aria-haspopup','dialog');
   await entry.click();await expect(page.locator('#family-dialog')).toBeVisible();await expect(page.locator('#signin-options')).toBeHidden();
   await page.locator('#family-logout').click();await expect(entry).toHaveText('Sign in / Sign up ⌄');
@@ -53,7 +53,7 @@ for(const role of ['student','parent'])test(`${role} keeps direct progress acces
 });
 
 test('guest navigation and dropdown fit narrow, tablet and desktop screens',async({page})=>{
-  await page.goto('/');
+  await page.goto('/?lab=robot');
   for(const width of [320,390,768,1024,1366]){
     await page.setViewportSize({width,height:900});await page.locator('#family-open').click();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);

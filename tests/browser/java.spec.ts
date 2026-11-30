@@ -8,7 +8,7 @@ async function done(page:Page) {
   await expect(page.locator('#status-pill')).not.toHaveText('LOADING',{timeout:47000});
   await expect(page.locator('#runtime-label')).toHaveText('Code finished running',{timeout:30000});
 }
-test.beforeEach(async({page})=>{await page.goto('/');await java(page);});
+test.beforeEach(async({page})=>{await page.goto('/?lab=robot');await java(page);});
 test('Java starter teaches syntax, editable real code misses then rescues; progress survives language switch',async({page})=>{
   const editor=page.getByLabel('Java code',{exact:true}), source=await editor.inputValue();
   await expect(editor).toHaveValue(/int turn_ticks = 50;/);await expect(editor).toHaveValue(/Java calls need no await/);await expect(page.locator('#editor-help')).toContainText('Robot.waitTicks');
