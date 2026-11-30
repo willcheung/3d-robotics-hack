@@ -1,4 +1,12 @@
 import './style.css';
+import {remember,langOf,readLocal} from './lab-navigation.ts';
+const entry = new URLSearchParams(location.search);
+let entryPending = true;
+function openingLesson(saved:LessonId, savedLang:Language) {
+  const requested = entry.get('exercise') as LessonId;
+  const direct = entryPending && lessonIds.includes(requested);
+  return {id:direct?requested:saved,lang:direct&&entry.has('lang')?langOf(entry.get('lang')):savedLang,target:direct?entry.get('target'):null};
+}
 import {runValues} from './run-values.ts';
 import {chooseDraft,readDraftBase,hasPendingDraft} from './draft-sync.ts';
 import { initialState, reached, targets, lessonIds, lessonTargets, targetLesson, draftKey, type LessonId, type State } from './model.ts';
@@ -44,7 +52,7 @@ const icons = {
  cube: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m12 3 9 5v9l-9 5-9-5V8zm0 10 9-5M3 8l9 5v9"/></svg>',
 };
 document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
-<header class="header"><a class="brand" href="/" aria-label="RoboLab home"><span class="brand-mark">${icons.cube}</span>Robo<span>Lab</span></a><span class="preview-badge" id="language-badge"><span></span>Python · Mission 1</span><a class="help-link" href="#play-guide">Help <span>↓</span></a></header>
+<header class="header"><a class="brand" href="/" aria-label="RoboLab home"><span class="brand-mark">${icons.cube}</span>Robo<span>Lab</span></a><span class="preview-badge" id="language-badge"><span></span>Python · Mission 1</span><a class="help-link" href="/">Switch lab</a><a class="help-link" href="#play-guide">Help <span>↓</span></a></header>
 <main>
 <div class="workspace-heading"><div class="intro"><div><div class="eyebrow">MISSION 01 <span>/</span> NUMBERS → MOVEMENT</div><h1>Signal Station<span>.</span></h1></div></div>
 <nav class="lesson-picker" aria-label="Choose a challenge"><label class="target-select"><span id="target-label">WHERE IS THE CREW?</span><select id="target" aria-label="Challenge target"><option value="beacon">01 · North ridge / 60°</option><option value="farther">02 · East lookout / 90°</option><option value="reverse">03 · Lower cove / −60°</option></select></label></nav></div>
@@ -206,6 +214,7 @@ function saveDraft() {
   highlight(language);
   el('line-numbers').textContent = code.value.split('\n').map((_, i) => i + 1).join('\n');
   if(locked()){el('draft-status').textContent='Preview · your saved draft is unchanged';return;}
+  remember(draftPrefix,{lab:'robot',exercise:lesson,lang:language,target:selected});
   drafts[language]=code.value;
   const experiment=experimentFor();experiment.source=code.value;experiment.target=selected;
   try { localStorage.setItem(storageKey(language), code.value);localStorage.setItem(storageKey(language)+'.experiment',JSON.stringify(experiment));el('draft-status').textContent = 'Draft & challenge saved on this device'; }
@@ -290,7 +299,7 @@ el<HTMLSelectElement>('language').onchange = event => {
   saveDraft(); reset();
   language=(event.target as HTMLSelectElement).value==='java'?'java':'python';
   selected=experimentFor().target;state=initialState(selected);code.value=drafts[language]; code.scrollTop=0; code.scrollLeft=0;lessonUI(); languageUI();renderCoach();saveDraft();showState();
-  try {localStorage.setItem('robolab.s01.language',language);} catch {}
+  try {localStorage.setItem(draftPrefix+'.language',language);} catch {}
   feedback(`${language==='java'?'Java':'Python'} draft ready.`, '');
 };
 el('pause').onclick = () => { if(playbackPaused)runner?.resume();else runner?.pause(); };
@@ -413,7 +422,8 @@ const family=attachFamily({
     }
     let savedLesson:LessonId='L01';try{const saved=localStorage.getItem(`${draftPrefix}.lesson`) as LessonId;if(lessonIds.includes(saved))savedLesson=saved;}catch{}
     // Change identity before loading; never save the outgoing draft under the incoming profile.
-    lesson=savedLesson;starters=getLesson(lesson).starters;drafts=lessonDrafts[lesson];locationOrder=lessonTargets[lesson];selected=experimentFor().target;state=initialState(selected);lessonUI();
+    const opening=openingLesson(savedLesson,langOf(readLocal(draftPrefix+'.language')));
+    entryPending=false;language=opening.lang;lesson=opening.id;starters=getLesson(lesson).starters;drafts=lessonDrafts[lesson];locationOrder=lessonTargets[lesson];selected=opening.target&&locationOrder.includes(opening.target)?opening.target:experimentFor().target;state=initialState(selected);lessonUI();
     code.value=drafts[language];languageUI();saveDraft();showState();
   },
 });
@@ -425,4 +435,9 @@ if(import.meta.env.VITE_HOSTED==='1') {
 // Read context before the first save can overwrite it.
 selected=experimentFor().target;state=initialState(selected);lessonUI();languageUI();saveDraft();showState();
 
-try{const saved=localStorage.getItem(`${draftPrefix}.lesson`) as LessonId;if(lessonIds.includes(saved))selectLesson(saved);}catch{}
+const saved=readLocal(draftPrefix+'.lesson') as LessonId;
+const opening=openingLesson(lessonIds.includes(saved)?saved:'L01',language);
+selectLesson(opening.id,opening.target??undefined,opening.lang);
+if(import.meta.env.VITE_HOSTED!=='1')entryPending=false;
+if(entry.get('account')==='1')el('family-open').click();
+window.addEventListener('pagehide',()=>runner?.stop());

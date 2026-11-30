@@ -75,7 +75,7 @@ export class SandboxRun {
   if(Buffer.byteLength(line)>8192)throw Error('Console line limit reached.');
   if(stream==='stdout'&&line==='@compiled'&&!this.ready){this.ready=true;clearTimeout(this.timer);this.timer=setTimeout(()=>this.fail(this.trace?'Practice playback limit reached (5 minutes, including Pause). Run again.':'20 second run limit reached. Try fewer steps.'),this.trace?LIMITS.practiceMs:LIMITS.runMs);if(this.trace)this.budget.resume();await this.emit({type:'ready',...(this.trace?{tracing:true}:{})});return;}
   if(stream==='stdout'&&line.startsWith('@robot ')){
-   const m=parseMessage(JSON.parse(line.slice(7)));
+   const m=parseMessage(JSON.parse(line.slice(7)), true);
    if(this.trace&&m.type==='trace'){if(!this.ready||this.pending!==null||m.id!==this.nextTraceId++)throw Error('Invalid source line trace.');this.pending=m.id;this.budget.pause();await this.emit(m);return;}
    if(!this.ready||this.pending!==null||m.type!=='command'||m.id!==this.nextId||m.id>LIMITS.commands)throw Error('Invalid or overlapping robot command.');
    this.nextId++;this.pending=m.id;if(this.trace)this.budget.pause();await this.emit(m);return;

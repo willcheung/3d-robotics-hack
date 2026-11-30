@@ -82,7 +82,7 @@ export class JavaRun {
     }
     if (stream==='out' && line.startsWith('@robot ')) {
       try {
-        const msg=parseMessage(JSON.parse(line.slice(7)));
+        const msg=parseMessage(JSON.parse(line.slice(7)), true);
         if (this.trace && msg.type==='trace') {
           if(!this.compiled || this.pending!==null || msg.id!==this.nextTraceId++ || msg.line>16001) throw new Error();
           this.pending=msg.id;this.budget.pause();this.emit(msg);return;

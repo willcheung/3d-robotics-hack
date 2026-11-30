@@ -176,6 +176,7 @@ export class StationScene {
   private updateLabels() {
     const width = this.container.clientWidth, height = this.container.clientHeight;
     const overlay = this.container.querySelector<SVGSVGElement>('.component-lines')!;
+    if (!overlay) return; // The playable home scene has no annotation overlay.
     overlay.setAttribute('viewBox', `0 0 ${width} ${height}`);
     for (const part of ['motor', 'servo', 'gripper'] as const) {
       const group = overlay.querySelector<SVGGElement>(`[data-part="${part}"]`)!;

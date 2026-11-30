@@ -1,0 +1,137 @@
+import './labs.css';
+import {Runner} from './runner.ts';
+import {boardView,parts} from './board-view.ts';
+import {bindSwitches} from './switch-input.ts';
+import {starter,program} from './circuit-program.ts';
+import {activeProfile,brand,experiments,langOf,prefixFor,readLocal,remember,saveLocal} from './lab-navigation.ts';
+import {CircuitReplay,MAX_SAMPLES,demoRound,describe,levelName,pinLevel,playerName,starterPreview,type ExperimentId,type Sample,type Observation,type Wire} from './circuit-model.ts';
+
+const titles={light:'One button, one light',wire:'Find the pin mismatch',buzzer:'Game-show buzzer'};
+const q=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
+const params=new URLSearchParams(location.search);
+const raw=params.get('exercise') as ExperimentId;
+const ex=experiments.includes(raw)?raw:'light';
+const game=ex==='buzzer';
+const isTape=(v:unknown):v is Sample[]=>Array.isArray(v)&&v.length<=MAX_SAMPLES&&v.every(x=>[0,1,2,3,'reset'].includes(x));
+type Saved={source?:string; previous?:string; wire?:Wire; tape?:Sample[]};
+async function openLab(){
+  const profile=await activeProfile(),prefix=prefixFor(profile),lang=langOf(params.get('lang')??readLocal(prefix+'.circuit.language'));
+  document.documentElement.dataset.profile=profile??'';
+  const key=prefix+'.circuit.'+ex+'.'+lang;
+  let saved:Saved={};
+  try {saved=JSON.parse(readLocal(key)||'{}')||{};}catch{}
+  let wire:Wire=ex==='wire'&&saved.wire===3?3:2;
+  let tape:Sample[]=isTape(saved.tape)?[...saved.tape]:game?[...demoRound]:[];
+  const arrival=params.get('tape');
+  if(game && arrival && /^[0123]{1,48}$/.test(arrival)) tape=Array.from(arrival,Number) as Sample[];
+  let previous=typeof saved.previous==='string'?saved.previous:undefined;
+  let runner:Runner|undefined, running=false, auto=false, revision=0, runNumber=0;
+  let actual:Observation[]|undefined, timer:ReturnType<typeof setTimeout>|undefined;
+  const example=starter(ex,lang);
+  const url=(experiment:ExperimentId,language:string=lang)=>'/?lab=circuit&exercise='+experiment+'&lang='+language;
+  history.replaceState(null,'',url(ex));document.title=titles[ex]+' · Circuit Lab';
+  const intro=ex==='light'?'Hold Blue to light the lamp. Before you let go, predict what D8 will do.'
+    :ex==='wire'?'Press Blue, then move its signal wire to D3. Which pin changes now? Repair the rule so the lamp follows the button again.'
+    :'Give the point to the first player. Press Blue, release it, then press Red. Edit the rule so the winner keeps the light.';
+  q('app').innerHTML=`<header class="lab-header">${brand}<a href="/">← Switch lab</a></header>
+  <main class="lab-page circuit-page"><div class="bench-heading"><div><p class="section-name">Circuit Lab</p><h1>${titles[ex]}</h1></div>
+  <nav class="experiment-tabs" aria-label="Experiments">${experiments.map((id,i)=>`<a href="${url(id)}" ${id===ex?'aria-current="page"':''}>${['A · One light','B · Move a wire','C · Buzzer'][i]}</a>`).join('')}</nav></div>
+  <p class="bench-task">${intro}</p><div class="bench-grid"><section class="board-panel">
+  <div class="panel-title"><h2>Workbench</h2><span>Simulated Uno R3</span></div><div class="board-stage" id="board"></div>
+  <div class="part-note" id="part-note" role="status">Tap the board, chip, pins or power sockets to inspect them.</div>
+  <div class="pad-row"><button class="switch blue" data-switch="1">Blue <kbd>B</kbd></button>${game?'<button class="switch red" data-switch="2">Red <kbd>R</kbd></button><button id="tie">Press together</button><button id="new-round">New round</button>':''}
+  ${ex==='wire'?'<label>Blue signal <select id="wire"><option value="2">D2</option><option value="3">D3</option></select></label>':''}</div>
+  <p id="live-state" class="live-state" aria-live="polite"></p></section>
+  <section class="rule-panel"><div class="panel-title"><h2>Your rule</h2><select id="rule-lang" aria-label="Programming language"><option value="python">Python</option><option value="java">Java</option></select></div>
+  <p class="rule-caption">RoboLab runs this ${lang==='java'?'Java':'Python'} code for each input on a simulated board.</p>
+  <label class="file-label" for="rule">${game?'Choose the winner':'Set the D8 lamp'}</label><textarea id="rule" aria-label="Editable rule" spellcheck="false" autocapitalize="off" wrap="off" maxlength="12000"></textarea>
+  <div class="run-controls"><button id="run-replay" class="run-button">▶ Run replay</button><button id="stop-run" disabled>Stop</button><button id="reset-board">Reset</button></div>
+  <output id="run-status" aria-live="polite"></output><pre id="diagnostics" hidden></pre>
+  <details class="rule-help"><summary>Hint &amp; code guide</summary><p>${game?'pressed names the new press in this sample. BLUE and RED are single presses. A simultaneous pair is TIE. A release is NONE. winner is the point already stored, or NONE at the start. Returning a player lights their lamp.':'read(2) asks D2 for its current level. In Python, await waits for that reading. In Java, int holds a whole number. Returning 1 lights D8 and returning 0 turns it off.'}</p>
+  <p>${game?'When a winner already exists, which value could you return before looking at the new press?':ex==='wire'?'Compare the pin listed under Code read with the pin that goes HIGH. Which number in your rule chooses the socket?':'Follow Blue across the replay. Which output level follows a LOW input?'}</p>
+  <button id="restore-rule">Restore starter</button><button id="undo-restore" hidden>Return to my draft</button></details>
+  <small id="draft-note"></small></section></div>
+  <section class="replay-panel"><div class="replay-title"><div><h2>Input replay</h2><p id="trace-kind"></p></div>${game?'<button id="reverse">Reverse players ⇄</button>':''}</div>
+  <div class="table-scroll"><table><thead><tr><th>Input event</th><th>${game?'D2 / D4':'D2 / D3'}</th><th>${game?'Winner memory':'Code read'}</th><th>${game?'Lamp lit':'D8 lamp'}</th></tr></thead><tbody id="events"></tbody></table></div>
+  <p class="reflection">${game?'Explain why releasing a button should keep the winner. A same-sample tie has no first player. Leave the point open until the next single press.':ex==='wire'?'Explain why moving one wire changed the game while the program stayed the same.':'Predict what will happen if the switch opens while the program still reads D2. Try it.'}</p></section>
+  <nav class="next-experiment">${game?`<a href="${url('light')}">Start with one button →</a>`:`<a href="${url(ex==='light'?'wire':'buzzer')}">Next experiment · ${ex==='light'?'Move a wire':'Game-show buzzer'} →</a>`}</nav></main>`;
+  const code=q<HTMLTextAreaElement>('rule');
+  code.value=typeof saved.source==='string'?saved.source:example;
+  q<HTMLSelectElement>('rule-lang').value=lang;
+  function save() {
+    const ok=saveLocal(key,JSON.stringify({source:code.value,previous,tape,wire}));
+    q('draft-note').textContent=ok?'Draft and recording saved on this device.':'Draft and recording are in this tab only.';
+    q('undo-restore').hidden=previous===undefined;
+  }
+  function drawBoard(){
+    const el=q('board');el.innerHTML=boardView(game,wire);
+    for(const part of el.querySelectorAll<SVGElement>('[data-part]')){
+      const explain=()=>{const [name,note]=parts[part.dataset.part as keyof typeof parts];q('part-note').textContent=name+' · '+note;};
+      part.onclick=explain;part.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();explain();}};
+    }
+  }
+  const lastLevel=()=>{const last=tape.at(-1);return typeof last==='number'?last:0;};
+  function render() {
+    const rows=actual??(code.value===example?starterPreview(ex,wire,tape):[]);
+    const level=lastLevel(),last=rows.at(-1), known=rows.length===tape.length;
+    q('board').dataset.lit=known&&last?(last.blueLamp?'Blue':last.redLamp?'Red':'None'):'None';
+    document.querySelectorAll<HTMLButtonElement>('[data-switch]').forEach(b=>b.setAttribute('aria-pressed',String(!!(level&Number(b.dataset.switch)))));
+    const input=(pin:number)=>'D'+pin+' '+levelName(pinLevel(level,wire,pin));
+    q('live-state').textContent=[input(2),input(game?4:3),known?(game?'Winner '+playerName(last?.winner??0):'D8 '+(last?.blueLamp?'ON':'OFF')):'Output pending replay'].join('   ·   ');
+    q('trace-kind').textContent=actual?'Executed '+(lang==='java'?'Java':'Python')+' rule · recorded inputs':code.value===example?'Live starter preview · Run replay to execute the code.':'Recorded inputs · Run replay to see your edited rule.';
+    let before=0;
+    q('events').innerHTML=tape.map((event,i)=>{
+      const label=describe(before,event),v=event==='reset'?0:event,row=rows[i];before=v;
+      const pins=[2,game?4:3].map(pin=>levelName(pinLevel(v,wire,pin))).join(' / ');
+      return `<tr><td>${label}</td><td>${pins}</td><td>${row?(game?playerName(row.winner):row.reads.join(', ')||'No read'):'—'}</td><td>${row?(game?(row.blueLamp?'Blue · D8':row.redLamp?'Red · D9':'Both off'):row.blueLamp?'ON':'OFF'):'—'}</td></tr>`;
+    }).join('')||'<tr><td colspan="4">Press Blue to record the first input.</td></tr>';
+    q<HTMLButtonElement>('run-replay').disabled=running||!tape.length;
+    q<HTMLButtonElement>('stop-run').disabled=!running;
+  }
+  function changed(){
+    revision++;actual=undefined;save();render();
+    clearTimeout(timer);if(auto&&!running&&tape.length)timer=setTimeout(run,220);
+  }
+  function record(sample:Sample) {
+    if(tape.length>=MAX_SAMPLES){q('run-status').textContent='Recording full. Reset to start an empty recording.';return;}
+    tape.push(sample);changed();
+  }
+  const switches=bindSwitches(q('app'),record,lastLevel());
+  function stop() {auto=false;clearTimeout(timer);runner?.stop();}
+  function run() {
+    switches.flush();clearTimeout(timer);if(running||!tape.length)return;
+    const board=new CircuitReplay(ex,wire,tape),start=revision,number=++runNumber;
+    running=true;actual=undefined;render();q('diagnostics').textContent='';q('diagnostics').hidden=true;
+    try{runner=new Runner(program(lang,code.value,tape.length),{
+      snapshot(){},output(text){q('diagnostics').hidden=false;q('diagnostics').textContent+=text;},
+      status(status,detail){
+        if(number!==runNumber)return;
+        if(status==='loading'||status==='running'){q('run-status').textContent=status==='loading'?'Starting '+lang+'…':'Running your rule…';return;}
+        running=false;
+        if(status==='finished'&&revision===start){actual=board.rows;auto=code.value!==example;q('run-status').textContent='Replay finished · '+actual.length+' inputs.';}
+        else if(status==='finished'){q('run-status').textContent='Recording or draft changed during replay.';if(auto)timer=setTimeout(run,100);}
+        else{auto=false;q('run-status').textContent=status==='stopped'?'Stopped. Your rule and recording are saved.':'Code error. Edit your rule and run the same replay.';if(detail){q('diagnostics').hidden=false;q('diagnostics').textContent+='\n'+detail;}}
+        render();
+      }
+    },lang,'beacon',board);}catch(error){running=false;q('run-status').textContent=String(error);render();}
+  }
+  q('run-replay').onclick=run;q('stop-run').onclick=stop;
+  code.oninput=()=>{auto=false;q('run-status').textContent='Edited rule ready for replay.';changed();};
+  q('reset-board').onclick=()=>{stop();switches.release();tape=[];q('run-status').textContent='Board reset. Your code stays.';changed();};
+  q('restore-rule').onclick=()=>{stop();if(code.value!==example){previous=code.value;code.value=example;}changed();};
+  q('undo-restore').onclick=()=>{stop();if(previous!==undefined){code.value=previous;previous=undefined;changed();}};
+  q<HTMLSelectElement>('rule-lang').onchange=e=>{stop();location.href=url(ex,(e.target as HTMLSelectElement).value);};
+  if(ex==='wire'){q<HTMLSelectElement>('wire').value=String(wire);q('wire').onchange=e=>{wire=Number((e.target as HTMLSelectElement).value) as Wire;drawBoard();changed();};}
+  if(game){
+    q('tie').onclick=()=>{switches.release();record(3);record(0);};
+    q('new-round').onclick=()=>{switches.release();if(tape.length>=MAX_SAMPLES)tape=[];record('reset');};
+    q('reverse').onclick=()=>{switches.release();tape=tape.map(v=>v===1?2:v===2?1:v);changed();};
+  }
+  window.addEventListener('pagehide',()=>{stop();switches.dispose();});
+  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
+  if(import.meta.env.VITE_HOSTED==='1')window.addEventListener('focus',()=>{void activeProfile().then(current=>{if(current!==profile)location.reload();}).catch(()=>location.reload());});
+  saveLocal(prefix+'.circuit.language',lang);remember(prefix,{lab:'circuit',exercise:ex,lang});
+  drawBoard();save();render();
+}
+void openLab().catch(error=>{q('app').textContent=String(error);});
+

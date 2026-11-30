@@ -1,0 +1,54 @@
+import './labs.css';
+import {activeProfile,brand,placeUrl,prefixFor,readPlace} from './lab-navigation.ts';
+import {starterPreview,playerName,MAX_SAMPLES,type Sample} from './circuit-model.ts';
+import {boardView} from './board-view.ts';
+import {bindSwitches} from './switch-input.ts';
+import {command,tick,initialState,reached,targets} from './model.ts';
+document.title='RoboLab · Choose a lab';
+document.querySelector('#app')!.innerHTML=`
+<header class="lab-header">${brand}<a href="/?lab=robot&account=1">Family &amp; progress ↗</a></header>
+<main class="lab-page home-page"><div class="home-intro"><h1>What do you want<br>to <em>make?</em></h1><div><p>Try a machine. Then open its code and make it work your way.</p><a id="continue" class="continue" hidden></a></div></div>
+<div class="lab-cards">
+<article class="lab-card"><div class="card-scene rescue" id="station-mini"></div>
+<div class="card-copy"><h2>Robot Missions</h2><p>Turn the Signal Station searchlight until it finds the crew on the ridge.</p>
+<div class="demo-line"><button id="aim">Aim searchlight ↻</button><output id="aim-state">0° / 60°</output></div>
+<a class="entry-link" href="/?lab=robot&exercise=L01&target=beacon">Open robot course <span>↗</span></a></div></article>
+<article class="lab-card"><div class="card-scene walking"><img src="/walking-review.png" alt="Relay, the four-legged bridge robot, in the separate Walking Lab review"></div>
+<div class="card-copy"><h2>Walking Lab</h2><p>Take one step with Relay, the four-legged robot carrying supplies across a bridge.</p><div class="demo-line"><span class="availability">Under local review</span></div><p class="entry-note">Beginner opens here after Walking Lab lands.</p></div></article>
+<article class="lab-card"><div class="card-scene mini-board" id="mini-board">${boardView(true,2)}</div>
+<div class="card-copy"><h2>Circuit Lab</h2><p>Press Blue, then Red. Can the second player steal the point?</p><div class="demo-line"><button class="switch blue" data-switch="1">Blue</button><button class="switch red" data-switch="2">Red</button><output id="home-winner" aria-live="polite">No winner</output></div>
+<a class="entry-link" id="open-circuit" href="/?lab=circuit&exercise=buzzer">Open buzzer code <span>↗</span></a></div></article></div></main>`;
+const mini=document.querySelector<HTMLElement>('#mini-board')!;
+mini.querySelectorAll('[data-part]').forEach(el=>{el.removeAttribute('tabindex');el.removeAttribute('role');el.removeAttribute('data-part');});
+const root=document.querySelector<HTMLElement>('.lab-cards')!;
+let tape:Sample[]=[];
+const switches=bindSwitches(root,sample=>{
+  if(tape.length>=MAX_SAMPLES)tape=[];
+  tape.push(sample);
+  const row=starterPreview('buzzer',2,tape).at(-1)!;
+  mini.dataset.lit=playerName(row.winner);
+  document.querySelector('#home-winner')!.textContent=row.winner?playerName(row.winner)+' leads':'No winner';
+  document.querySelector<HTMLAnchorElement>('#open-circuit')!.href='/?lab=circuit&exercise=buzzer&tape='+tape.join('');
+});
+document.querySelector('#open-circuit')!.addEventListener('click',()=>switches.flush());
+let state=initialState();
+const sceneRoot=document.querySelector<HTMLElement>('#station-mini')!;
+let scene:import('./scene.ts').StationScene|undefined;
+async function initScene(){try{const {StationScene}=await import('./scene.ts');scene=new StationScene(sceneRoot);scene.update(state,targets.beacon,reached(state,targets.beacon));}catch{sceneRoot.classList.add('fallback');}}
+void initScene();
+document.querySelector<HTMLButtonElement>('#aim')!.onclick=()=>{
+  if(reached(state,targets.beacon))state=initialState();
+  state=command(state,{op:'motor',value:1}).state;
+  state=command(state,{op:'servo',value:120}).state;
+  for(let i=0;i<25;i++)state=tick(state);
+  state=command(state,{op:'motor',value:0}).state;
+  const found=reached(state,targets.beacon);
+  scene?.update(state,targets.beacon,found);
+  document.querySelector('#aim-state')!.textContent=found?'60° · Crew lit!':Math.round(state.angle)+'° / 60°';
+};
+async function showContinue(){
+  const a=document.querySelector<HTMLAnchorElement>('#continue')!;a.hidden=true;
+  try{const place=readPlace(prefixFor(await activeProfile()));if(place){a.href=placeUrl(place);a.textContent='Continue '+(place.lab==='robot'?'Robot Missions':'Circuit Lab')+' →';a.hidden=false;}}catch{}
+}
+void showContinue();window.addEventListener('pageshow',showContinue);
+
