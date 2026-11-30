@@ -347,6 +347,11 @@ h1 {font-size:30px;line-height:1.2;letter-spacing:-1px;margin:6px 0 0;}
 .walk-actions,.walk-inspect { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; margin:.6rem 0; }
 .walk-actions[hidden] { display:none; }
 .walk-actions button,.walk-inspect button { padding:.45rem .7rem; border-radius:.4rem; }
+#walk-review { margin:0; padding:0; border:0; min-width:0; }
+#walk-review legend { padding:0; font-weight:bold; }
+.walk-inspect button { background:#fff; color:#214a43; border:1px solid #768c83; font:inherit; font-weight:600; cursor:pointer; }
+.walk-inspect button[aria-pressed="true"] { background:#20483f; color:#fff; border-color:#20483f; }
+.walk-inspect button:focus-visible { outline:2px solid #326c64; outline-offset:2px; }
 .walk-diagnostics { padding:1rem; border-top:1px solid #aab8a9; color:#163d39; background:#f5f5e9; }
 .walk-diagnostics h3 { margin:0 0 .55rem; }
 .walk-diag-grid {display:grid;grid-template-columns:minmax(105px,38%) 1fr;gap:.85rem;align-items:center;}

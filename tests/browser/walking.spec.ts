@@ -18,13 +18,29 @@ for(const lang of ['python','java'] as const)test('Walking Lab '+lang+' route, t
       expect(await page.locator('#code').evaluate((t:HTMLTextAreaElement)=>t.value.slice(t.selectionStart,t.selectionEnd))).toMatch(/(def turn_left|void turnLeft)/);
     }
     if(id==='walk-adapt')await page.locator('#target').selectOption(walkingTargets[id][1]);
+    await expect(page.locator('#walk-review')).toBeHidden();
     await page.locator('#run').click();await finished(page);
     await expect(page.locator('#feedback-text')).toContainText(id==='walk-route'?'bridge edge':'support area');
-    await page.locator('#walk-stable').click();await expect(page.locator('#walk-sample')).toContainText('stable');
-    await page.locator('#walk-unstable').click();
+    const before=page.getByRole('button',{name:/^Before failure/}),at=page.getByRole('button',{name:/^At failure/});
+    await expect(at).toHaveAttribute('aria-pressed','true');
+    await before.focus();await before.press('Enter');
+    await expect(before).toHaveAttribute('aria-pressed','true');await expect(at).toHaveAttribute('aria-pressed','false');
+    if(id==='walk-route'){
+      await expect(page.locator('#time-value')).toHaveText('11.44s');
+      await expect(page.locator('#walk-sample')).toHaveText('Front left is 0.7 cm above deck height. 3 feet planted.');
+      const beforePose=await page.locator('#scene canvas').screenshot();
+      await at.click();
+      expect((await page.locator('#scene canvas').screenshot()).equals(beforePose)).toBe(false);
+    }else{
+      await expect(page.locator('#scanner-value')).toHaveText('4');
+      await at.click();
+      await expect(page.locator('#scanner-value')).toHaveText('3');
+    }
+    await expect(at).toHaveAttribute('aria-pressed','true');await expect(before).toHaveAttribute('aria-pressed','false');
     await expect(page.locator('#walk-line')).toContainText(/Line \d+/);
     if(id==='walk-route'){
-      await expect(page.locator('#walk-sample')).toContainText('11.52 s · FL plant · Front left missed the deck');
+      await expect(page.locator('#time-value')).toHaveText('11.52s');
+      await expect(page.locator('#walk-sample')).toContainText('Front left missed the deck');
       await page.locator('#walk-diagnostics details').evaluate((d:HTMLDetailsElement)=>d.open=true);
       await expect(page.locator('#walk-joints tr td:first-of-type')).toHaveText(['missed deck','planted','planted','planted']);
       await expect(page.locator('#walk-balance polygon')).toHaveAttribute('points','5,4 11,4 11,-4');
@@ -46,6 +62,7 @@ for(const lang of ['python','java'] as const)test('Walking Lab '+lang+' route, t
       await expect(page.locator('#walk-pair-status')).toContainText('passed · Left-loaded crate passed · same source',{timeout:100000});
     }else{await page.locator('#run').click();await finished(page);}
     await expect(page.locator('#feedback')).toHaveClass(/success/);
+    await expect(page.locator('#walk-review')).toBeHidden();
     await expect(page.locator('#run-observation')).toContainText('Parked at (16.0, 12.0) cm');
     if(id==='walk-route'){
       const time=await page.locator('#time-value').innerText();
@@ -107,6 +124,6 @@ test('paired run keeps the selected case and the first failed line when the seco
   await page.locator('#walk-pair').click();await expect(page.locator('#walk-pair-status')).toContainText('missed · Left-loaded crate passed · same source',{timeout:70000});
   await expect(page.locator('#feedback')).toHaveClass(/try-again/);await expect(page.locator('#target')).toHaveValue('walk-adapt-right');
   await page.locator('#walk-unstable').click();await expect(page.locator('#walk-line')).toContainText('lift_foot');
-  await page.locator('#reset').click();await expect(page.locator('#walk-line')).toHaveText('Starting stance');await expect(page.locator('#walk-unstable')).toBeDisabled();
+  await page.locator('#reset').click();await expect(page.locator('#walk-line')).toHaveText('Starting stance');await expect(page.locator('#walk-review')).toBeHidden();
   await page.reload();await expect(page.locator('#target')).toHaveValue('walk-adapt-right');
 });

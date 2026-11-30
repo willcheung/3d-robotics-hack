@@ -141,23 +141,25 @@ try { scene = new StationScene(el('scene')); } catch {
   const warning = document.createElement('p'); warning.className = 'webgl-warning'; warning.textContent = '3D needs WebGL. Enable hardware acceleration or try a current desktop browser. The code and angle readouts still work.'; el('scene').append(warning);
 }
 let line:number|null=null;
-const diagnostics=walkingDiagnostics(el('walk-diagnostics'),walking=>scene?.update({...state,walking},targets[selected],false));
+const diagnostics=walkingDiagnostics(el('walk-diagnostics'),showState);
 function showState() {
   const goal = targets[selected];
+  const reviewed=state.walking?.failure?diagnostics.reviewedPose:undefined;
+  const visible=reviewed?{...state,walking:reviewed,ticks:reviewed.ticks}:state;
   el('pointer-value').innerHTML = `${state.angle.toFixed(1)}<em>°</em>`;
   el('scanner-value').innerHTML = `${state.scanner.toFixed(1)}<em>°</em>`;
-  el('time-value').innerHTML = `${(state.ticks * .02).toFixed(2)}<em>s</em>`;
+  el('time-value').innerHTML = `${(visible.ticks * .02).toFixed(2)}<em>s</em>`;
   const crewStatus = success ? missions[displayTarget()].found : missions[displayTarget()].waiting;
   if (el('crew-status').textContent !== crewStatus) el('crew-status').textContent = crewStatus;
   el('crew-status').classList.toggle('located', success);
   patrolProgress(state,selected,success);
   armProgress(state.arm,selected);
-  if(state.walking){
-    el('pointer-value').textContent=state.walking.heading+'°';
-    el('scanner-value').textContent=String(state.walking.feet.filter(f=>f.contact).length);
+  if(visible.walking){
+    el('pointer-value').textContent=visible.walking.heading+'°';
+    el('scanner-value').textContent=String(visible.walking.feet.filter(f=>f.contact).length);
   }
   updatePractice();
-  scene?.update(state, goal, success);
+  scene?.update(visible, goal, success);
 }
 function updatePractice() {
   renderAccess();
