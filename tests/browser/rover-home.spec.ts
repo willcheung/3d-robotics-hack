@@ -10,7 +10,7 @@ for(const language of ['python','java'] as const)test('boost the rover, edit a l
   await expect(page.locator('#rover-result')).toContainText('curved right');
   await page.locator('#boost-right').click();
   await expect(page.locator('#rover-result')).toContainText('Gate cleared!',{timeout:10000});
-  await page.locator('#try-code').click();await expect(page.locator('#home-gate')).toHaveText('Right gate');
+  await page.getByLabel('Left wheel speed in percent').focus();await expect(page.locator('#home-gate')).toHaveText('Right gate');
   await expect(page.locator('#home-left')).toHaveValue('40');await expect(page.locator('#home-right')).toHaveValue('75');
   await page.locator('#home-language').selectOption(language);
   await page.locator('#home-run').click();
@@ -27,14 +27,35 @@ for(const language of ['python','java'] as const)test('boost the rover, edit a l
   await expect(page.locator('#gate-left')).toHaveValue('42');await expect(page.locator('#gate-right')).toHaveValue('61');
 });
 
-test('phone controls, keyboard link, invalid speeds, Stop and recovery',async({page})=>{
+test('the heading introduces a single side-by-side rover challenge',async({page})=>{
+  await page.goto('/');
+  const intro=page.getByRole('heading',{level:1,name:'Drive it. Then code it.'});
+  const subtitle=page.locator('.rover-intro p');
+  const drive=page.getByRole('region',{name:'Drive the rover'}),code=page.getByRole('region',{name:'Can you turn the other way?'});
+  await expect(drive).toBeVisible();await expect(code).toBeVisible();
+  const [titleBox,subtitleBox,driveBox,codeBox]=await Promise.all([intro,subtitle,drive,code].map(locator=>locator.boundingBox()));
+  expect(titleBox!.x+titleBox!.width).toBeLessThanOrEqual(subtitleBox!.x+1);
+  expect(titleBox!.y+titleBox!.height).toBeLessThan(driveBox!.y);
+  expect(Math.abs(driveBox!.y-codeBox!.y)).toBeLessThan(1);
+  expect(Math.abs(driveBox!.x+driveBox!.width-codeBox!.x)).toBeLessThan(1);
+  await expect(page.locator('#last-opened')).toBeHidden();
+});
+
+test('phone controls, keyboard navigation, invalid speeds, Stop and recovery',async({page})=>{
   test.setTimeout(85000);await page.setViewportSize({width:320,height:640});await page.goto('/');
-  await expect(page.locator('#boost-right')).toBeInViewport({ratio:1});await page.locator('#try-code').focus();await page.keyboard.press('Enter');
+  await expect(page.locator('#boost-right')).toBeInViewport({ratio:1});await page.locator('#boost-right').focus();
+  await page.keyboard.press('Tab');await expect(page.locator('#home-language')).toBeFocused();
+  await page.keyboard.press('Tab');await expect(page.locator('#home-gate')).toHaveText('Right gate');
   await expect(page.locator('#home-left')).toBeFocused();
+  await page.locator('#home-language').selectOption('java');
+  const line=await page.locator('#steer-end').boundingBox(),editor=await page.locator('#home-program').boundingBox();
+  expect(line!.x+line!.width).toBeLessThanOrEqual(editor!.x+editor!.width);
+  await page.locator('#home-language').selectOption('python');
   await setSpeeds(page,101,40);await page.locator('#home-run').click();
   expect(await page.locator('#home-left').evaluate((e:HTMLInputElement)=>e.validity.rangeOverflow)).toBe(true);
-  await setSpeeds(page,75,40);await page.locator('#home-run').click();await page.locator('#yard-stop').click();
+  await setSpeeds(page,75,40);await page.locator('#home-run').click();await expect(page.locator('#yard-stop')).toBeFocused();await page.keyboard.press('Enter');
   await expect(page.locator('#rover-result')).toContainText('Stopped');
+  await expect(page.locator('#back-to-speeds')).toBeFocused();await page.keyboard.press('Enter');await expect(page.locator('#home-left')).toBeFocused();
   await expect(page.locator('#home-left')).toHaveValue('75');
   await page.locator('#home-run').click();await expect(page.locator('#rover-result')).toContainText('Gate cleared by your code',{timeout:45000});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);

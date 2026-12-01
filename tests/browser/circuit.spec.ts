@@ -74,7 +74,7 @@ for(const lang of ['python','java'] as const){
 test('narrow touch controls, two touch points, parts and replay remain reachable',async({browser,baseURL})=>{
   const ctx=await browser.newContext({baseURL,viewport:{width:390,height:844},hasTouch:true,isMobile:true});
   try{
-    const page=await ctx.newPage();await page.goto('/');await page.getByRole('navigation',{name:'Jump to an activity'}).getByText('Play the buzzer').tap();await expect(page.locator('#circuit-card')).toBeInViewport();await page.locator('.demo-line .blue').tap();await page.locator('.demo-line .red').tap();await shoot(page,'homepage-narrow');await page.locator('#open-circuit').tap();
+    const page=await ctx.newPage();await page.goto('/');await page.getByRole('heading',{name:'Build a fair buzzer'}).scrollIntoViewIfNeeded();await expect(page.locator('#circuit-card')).toBeInViewport();await page.locator('.demo-line .blue').tap();await page.locator('.demo-line .red').tap();await shoot(page,'homepage-narrow');await page.locator('#open-circuit').tap();
     const diagram=await page.locator('.board-stage').boundingBox(),art=await page.locator('.board-stage svg').boundingBox();expect(art!.y+art!.height).toBeLessThanOrEqual(diagram!.y+diagram!.height+1);
     await page.getByRole('button',{name:'ATmega328P',exact:true}).tap();await expect(page.locator('#part-note')).toContainText('microcontroller');
     await page.getByRole('button',{name:'5V and GND'}).tap();await expect(page.locator('#part-note')).toContainText('10 kΩ');
@@ -91,13 +91,13 @@ test('narrow touch controls, two touch points, parts and replay remain reachable
 test('shared device continues each profile’s own lab and preserves locked course entry',async({page})=>{
   let owner='review-a';await page.route('**/api/family',route=>route.fulfill({json:{profile:{id:owner,name:'Review pilot',role:'student'},completed:[],drafts:{},students:[],history:[]}}));
   await page.goto('/?lab=circuit&exercise=wire&lang=java');await page.locator('#rule').fill('// private circuit');
-  await page.goto('/');await expect(page.locator('#continue')).toHaveText(/Circuit Lab/);
+  await page.goto('/');await expect(page.locator('#continue')).toHaveText('Find the pin mismatch');
   await page.getByRole('button',{name:'My progress'}).click();await expect(page.locator('#family-dialog')).toBeVisible();
-  await page.getByRole('button',{name:'Close family progress'}).click();await page.getByRole('link',{name:'RoboLab home'}).click();await expect(page.locator('#continue')).toHaveText(/Circuit Lab/);
-  owner='review-b';await page.reload();await expect(page.locator('#continue')).toHaveText(/Robot Missions/);
+  await page.getByRole('button',{name:'Close family progress'}).click();await page.getByRole('link',{name:'RoboLab home'}).click();await expect(page.locator('#continue')).toHaveText('Find the pin mismatch');
+  owner='review-b';await page.reload();await expect(page.locator('html')).toHaveAttribute('data-profile','review-b');await expect(page.locator('#last-opened')).toBeHidden();
   await page.goto('/?lab=robot&exercise=L02');await expect(page.locator('#preview-title')).toBeVisible();await expect(page.locator('#run')).toBeDisabled();
   await page.locator('#return-mission').click();await page.locator('#language').selectOption('java');await page.locator('#target').selectOption('reverse');await page.locator('#code').fill('// private rescue');
-  await page.goto('/');await page.locator('#continue').click();await expect(page.locator('html')).toHaveAttribute('data-profile','review-b');await expect(page.locator('#target')).toHaveValue('reverse');await expect(page.locator('#code')).toHaveValue('// private rescue');
+  await page.goto('/');await expect(page.locator('#continue')).toHaveText('Signal Station');await page.locator('#continue').click();await expect(page.locator('html')).toHaveAttribute('data-profile','review-b');await expect(page.locator('#target')).toHaveValue('reverse');await expect(page.locator('#code')).toHaveValue('// private rescue');
   owner='review-a';await page.goto('/');await page.locator('#continue').click();await expect(page.locator('#rule')).toHaveValue('// private circuit');await expect(page.locator('#rule-lang')).toHaveValue('java');
 });
 

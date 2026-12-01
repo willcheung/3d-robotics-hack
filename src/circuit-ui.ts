@@ -5,10 +5,9 @@ import {Runner} from './runner.ts';
 import {boardView,parts} from './board-view.ts';
 import {bindSwitches} from './switch-input.ts';
 import {starter,program} from './circuit-program.ts';
-import {experiments,langOf,prefixFor,readLocal,remember,saveLocal} from './lab-navigation.ts';
+import {circuitTitles,experiments,langOf,prefixFor,readLocal,remember,saveLocal} from './lab-navigation.ts';
 import {CircuitReplay,MAX_SAMPLES,demoRound,describe,explainReplay,levelName,pinLevel,playerName,starterPreview,type ExperimentId,type Sample,type Observation,type Wire} from './circuit-model.ts';
 
-const titles={light:'One button, one light',wire:'Find the pin mismatch',buzzer:'Game-show buzzer'};
 const q=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
 const params=new URLSearchParams(location.search);
 const raw=params.get('exercise') as ExperimentId;
@@ -38,11 +37,11 @@ function openLab(profile:string|null,passive:boolean){
   let errorLine:number|null=null;
   const example=starter(ex,lang);
   const url=(experiment:ExperimentId,language:string=lang)=>'/?lab=circuit&exercise='+experiment+'&lang='+language;
-  history.replaceState(null,'',url(ex));document.title=titles[ex]+' · Circuit Lab';
+  history.replaceState(null,'',url(ex));document.title=circuitTitles[ex]+' · Circuit Lab';
   const intro=ex==='light'?'Hold Blue to light the lamp. Before you let go, predict what D8 will do.'
     :ex==='wire'?'Press Blue, then move its signal wire to D3. Which pin changes now? Repair the rule so the lamp follows the button again.'
     :'Give the point to the first player. Press Blue, release it, then press Red. Edit the rule so the winner keeps the light.';
-  q('circuit-workspace').innerHTML=`<main class="lab-page circuit-page"><div class="bench-heading"><div><p class="section-name">Circuit Lab</p><h1>${titles[ex]}</h1></div>
+  q('circuit-workspace').innerHTML=`<main class="lab-page circuit-page"><div class="bench-heading"><div><p class="section-name">Circuit Lab</p><h1>${circuitTitles[ex]}</h1></div>
   <nav class="experiment-tabs" aria-label="Experiments">${experiments.map((id,i)=>`<a href="${url(id)}" ${id===ex?'aria-current="page"':''}>${['A · One light','B · Move a wire','C · Buzzer'][i]}</a>`).join('')}</nav></div>
   <p class="bench-task">${intro}</p><div class="bench-grid"><section class="board-panel">
   <div class="panel-title"><h2>Workbench</h2><span>Simulated Uno R3</span></div><div id="sample-nav" class="sample-nav" hidden><strong id="sample-label" tabindex="-1"></strong><div><button id="previous-sample" aria-label="Previous event">←</button><button id="next-sample" aria-label="Next event">→</button><button id="live-board">Live board</button></div></div><div class="board-stage" id="board"></div>
