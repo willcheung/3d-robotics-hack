@@ -384,3 +384,34 @@ html[data-current-mission="walk-route"] .predict-line { display:none; }
 @media(max-width:650px){
   .walking-first-steps .walk-go-code { display:inline-block; padding:.5rem 0; font-weight:650; color:#245647; }
 }
+
+.wheel-entry {display:none}
+html[data-current-mission="walk-route"] .wheel-entry {display:inline-block;margin-top:.4rem;color:#215a4b;font-weight:600}
+html[data-current-mission^="wheel-"] :is(.lesson-picker,.practice-nav,.mission-instruction,.telemetry,.motion-key,.editor-help,.predict-line,.scene-tag,.component-lines,.component-label,#robot-help>p:last-child,.execution-controls small) {display:none}
+html[data-current-mission^="wheel-"] .editor-wrap {height:clamp(12rem,22vh,17rem);min-height:0}
+html[data-current-mission^="wheel-"] .scene {background:#234b50}
+@media(max-width:650px){
+  html[data-current-mission^="wheel-"] .walk-go-code {display:inline-block;padding:.45rem 0;color:#215a4b;font-weight:650}
+}
+.wheel-bench:empty,.wheel-edit-run {display:none}
+html[data-current-mission^="wheel-"] :is(.experiment-tools,.execution-controls,.scene-caption) {display:none}
+.wheel-playback {padding:8px 16px;color:#bbccc8;background:#162b30;font-size:12px}
+.wheel-playback summary {cursor:pointer}
+.wheel-playback[open] summary {margin-bottom:8px}
+.wheel-playback label,.wheel-playback button {margin-right:8px}
+@media(max-width:650px){
+  html[data-current-mission^="wheel-"] .scene {height:235px;min-height:0}
+  html[data-current-mission^="wheel-"] .wheel-edit-run {display:block;margin:10px 16px;padding:8px 16px;border-radius:5px;border:0;background:#d5f278;color:#243431;font:inherit;font-weight:bold}
+  html[data-current-mission^="wheel-"] .walk-go-code {display:none}
+  .wheel-bench {background:#172d31}
+  .wheel-bench .feedback {margin:0;min-height:0;padding:12px 16px;border:0;border-radius:0;align-items:flex-start}
+  .wheel-bench .feedback-icon {display:none}
+  .wheel-bench .feedback h2 {font-size:15px}
+  .wheel-bench .feedback p {font-size:13px;margin:4px 0 0}
+}
+details.wheel-playback {padding:0}
+details.wheel-playback summary {display:block;padding:8px 16px}
+details.wheel-playback summary::before {content:'▸ ';color:#add7a4}
+details.wheel-playback[open] summary::before {content:'▾ '}
+details.wheel-playback[open] {padding-bottom:8px}
+details.wheel-playback label {margin-left:16px}

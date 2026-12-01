@@ -1,3 +1,4 @@
+import {WheelView} from './wheel-scene.ts';
 import {WalkingView} from './walking-scene.ts';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -10,6 +11,8 @@ export class StationScene {
   private armMode=false;
   private walkingView?:WalkingView;
   private walkingMode=false;
+  private wheelMode=false;
+  private wheelView?:WheelView;
   private armState?:State['arm'];
   private renderer: THREE.WebGLRenderer;
   private camera = new THREE.PerspectiveCamera(37, 1, .1, 60);
@@ -177,7 +180,7 @@ export class StationScene {
     });
   }
   private updateLabels() {
-    if(this.walkingMode)return;
+    if(this.walkingMode||this.wheelMode)return;
     const width = this.container.clientWidth, height = this.container.clientHeight;
     const overlay = this.container.querySelector<SVGSVGElement>('.component-lines')!;
     overlay.setAttribute('viewBox', `0 0 ${width} ${height}`);
@@ -210,20 +213,23 @@ export class StationScene {
     const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace;
     return new THREE.Mesh(new THREE.PlaneGeometry(size * 2.5, size * .625), new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
   }
-  private resize() { const w = this.container.clientWidth, h = this.container.clientHeight; if (!w || !h) return; this.renderer.setSize(w, h); this.camera.aspect = w/h; this.camera.zoom=this.walkingMode?Math.min(1,this.camera.aspect/1.5):1;this.camera.updateProjectionMatrix(); this.dirty = true; }
+  private resize() { const w = this.container.clientWidth, h = this.container.clientHeight; if (!w || !h) return; this.renderer.setSize(w, h); this.camera.aspect = w/h; this.camera.zoom=(this.walkingMode||this.wheelMode)?Math.min(1,this.camera.aspect/1.5):1;this.camera.updateProjectionMatrix(); this.dirty = true; }
 
   setInteractive(enabled:boolean) { this.controls.enabled=enabled; }
-  reset() { if(this.walkingMode){this.camera.position.set(2.3,4.5,6.5);this.controls.target.set(0,.35,0);}else if(this.armMode){this.camera.position.set(2.7,3.3,5.2);this.controls.target.set(0,.55,.5);}else{this.camera.position.set(2.5, 5.6, 8.8); this.controls.target.set(0,1.05,0);} this.controls.update(); }
+  reset() { if(this.wheelMode){this.camera.position.set(1.20,4.00,4.95);this.controls.target.set(0,.50,-.15);}else if(this.walkingMode){this.camera.position.set(2.3,4.5,6.5);this.controls.target.set(0,.35,0);}else if(this.armMode){this.camera.position.set(2.7,3.3,5.2);this.controls.target.set(0,.55,.5);}else{this.camera.position.set(2.5, 5.6, 8.8); this.controls.target.set(0,1.05,0);} this.controls.update(); }
   top() { this.camera.position.set(.01,10,.01); this.controls.target.set(0,1.05,0); this.controls.update(); }
   zoom(factor: number) { const offset = this.camera.position.clone().sub(this.controls.target); offset.multiplyScalar(factor).clampLength(4,13); this.camera.position.copy(this.controls.target).add(offset); this.controls.update(); }
   update(s: State, goal: Target, success: boolean) {
     this.dirty = true;
     const arm=!!s.arm;this.armState=s.arm;
-    const walking=!!s.walking;
-    if(arm!==this.armMode||walking!==this.walkingMode){this.armMode=arm;this.walkingMode=walking;this.resize();this.reset();}
+    const walking=!!s.walking,wheel=!!s.wheel;
+    if(arm!==this.armMode||walking!==this.walkingMode||wheel!==this.wheelMode){this.wheelMode=wheel;this.armMode=arm;this.walkingMode=walking;this.resize();this.reset();}
     if(walking&&!this.walkingView){this.walkingView=new WalkingView();this.world.add(this.walkingView.root);}
     if(this.walkingView)this.walkingView.root.visible=walking;
-    this.station.visible=!arm&&!walking;this.armView.root.visible=arm;
+    if(wheel&&!this.wheelView){this.wheelView=new WheelView();this.world.add(this.wheelView.root);}
+    if(this.wheelView)this.wheelView.root.visible=wheel;
+    this.station.visible=!arm&&!walking&&!wheel;this.armView.root.visible=arm;
+    if(s.wheel){this.wheelView!.update(s.wheel,success);this.renderer.domElement.setAttribute('aria-label','A four-wheeled supply rover on a numbered bridge. The green tile is beside the waiting crew.');return;}
     if(s.walking){this.walkingView!.update(s.walking);this.renderer.domElement.setAttribute('aria-label','Relay on the L-shaped bridge. A four-legged carrier brings a crate to the crew. Arrow keys orbit, plus and minus zoom, Home resets.');return;}
     if(s.arm){this.armView.update(s.arm);this.renderer.domElement.setAttribute('aria-label','3D Parcel Port: shoulder turns, elbow lifts, powered gripper carries the parcel over the marked guard to the receiving tray. Actual joint and parcel state drive the scene. Drag or use arrow keys to orbit; plus/minus zoom; Home resets.');return;}
     this.renderer.domElement.setAttribute('aria-label','3D rescue searchlight: motor(power) turns the base, direction pointer and whole tower left or right; servo(degrees) tilts the lamp up or down at its side joint. wait(ticks) advances both movements. Drag to orbit, right-drag to pan, scroll to zoom. Arrow keys orbit; plus and minus zoom; Home resets the view.');

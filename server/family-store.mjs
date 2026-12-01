@@ -125,7 +125,7 @@ export async function recordAttempt(store,session,data,verified=false,scoredRevi
   if(verified&&scoredRevision!==undefined){
    const active=f.runs.find(r=>r.id===data.id&&r.profileId===p.id);
    if(!active||active.until<=time||active.checkRevision!==scoredRevision||p.arena?.revision!==scoredRevision||active.target!==data.target||active.signature!==signature(data))throw new HttpError(409,'This check is no longer active. Refresh progress.','STALE_CHECK');
-   if(!targets[data.target].walking){
+   if(!targets[data.target].walking&&!targets[data.target].wheel){
    const before=arenaSummary(p.completed,p.arena).points,score=p.arena.challenges[data.target];
    if(score.points===null&&['reached','missed'].includes(data.outcome)){
     score.checks++;if(data.outcome==='reached')score.points=challengePoints(score.checks);

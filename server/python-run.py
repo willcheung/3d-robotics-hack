@@ -33,6 +33,9 @@ for _name in ('motor', 'servo', 'wait', 'shoulder', 'elbow', 'grip'):
 for _name in ('angle', 'scanner', 'clock', 'shoulderAngle', 'elbowAngle', 'aperture', 'holding'):
     setattr(robot, {'shoulderAngle':'shoulder_angle','elbowAngle':'elbow_angle'}.get(_name, _name), _sensor(_name))
 robot.FL, robot.FR, robot.RL, robot.RR = range(4)
+async def drive(tiles):
+    return await _call('drive', tiles, True)
+robot.drive = drive
 async def walk_forward(steps):
     return await _call('walkForward', steps, True)
 robot.walk_forward = walk_forward

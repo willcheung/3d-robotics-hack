@@ -192,3 +192,9 @@ The existing multi-lesson map and saved journal now support L03's integration. F
 ## Mission 4 implemented contract
 
 The owner authorized S04 design and implementation after Missions 1–3 landed. [MISSION-04.md](MISSION-04.md) freezes Parcel Port: coordinate shoulder yaw, elbow lift and jaw gap with familiar sequential calls, waits and payload readings. Three cases change the receiving pose and direction. Functions remain L05. The landed and deployed implementation follows that contract; [MISSION-04-QA.md](MISSION-04-QA.md) records checks and persona findings, and [PROGRESS.md](PROGRESS.md) records staging/provider acceptance and the daily-allowance block on remaining public runtime checks. Actual classroom observation remains pending.
+
+### Wheel Lab
+
+Open **Labs → Wheel Lab → Straight bridge** for a short first coding activity. Run the supplied program once. The rover rolls one tile and stops with the crate still on board. The learner changes the distance and runs again to deliver on tile 3. **Try the corner** opens a separate draft. The same distance commands now meet a bend at tile 2. The learner enables a left turn between the two drives to reach tile 4.
+
+Both routes accept Python and Java. Distance is measured in whole tiles. The rover brakes at the last safe tile if its next move would leave the bridge. A checked delivery requires finishing on the crew’s tile without triggering that brake. These optional routes can be opened directly and carry no arena points. Walking Lab remains available for learners ready to explore foot placement and balance.

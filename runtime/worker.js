@@ -68,6 +68,9 @@ async def holding():
 for _name in ['motor', 'servo', 'wait', 'angle', 'scanner', 'clock', 'shoulder', 'elbow', 'grip', 'shoulder_angle', 'elbow_angle', 'aperture', 'holding']:
     setattr(robot, _name, globals()[_name])
 robot.FL, robot.FR, robot.RL, robot.RR = range(4)
+async def drive(tiles):
+    return await _call('drive', tiles)
+robot.drive = drive
 async def walk_forward(steps):
     return await _call('walkForward', steps)
 robot.walk_forward = walk_forward

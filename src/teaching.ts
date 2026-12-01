@@ -1,3 +1,4 @@
+import {isWheelLevel} from './wheel-model.ts';
 import {isWalkingLevel} from './walking-levels.ts';
 import {walkGuide} from './walking-lesson.ts';
 import {getLesson, type Language} from './lessons.ts';
@@ -11,8 +12,8 @@ const guides={
 };
 export function renderTeaching(lesson:LessonId, language:Language) {
   const info=getLesson(lesson), walk=isWalkingLevel(lesson)?walkGuide[lesson]:null;
-  const guide=isWalkingLevel(lesson)?{retrieve:info.job,solution:info.reference[language],bridge:'Explain your prediction, then try the other load.'}:guides[lesson];
-  const solution=!walk&&language==='java'?guide.solution.replaceAll('motor(', 'Robot.motor(').replaceAll('wait(', 'Robot.waitTicks('):guide.solution;
+  const guide=isWheelLevel(lesson)?{retrieve:info.recap,solution:info.reference[language],bridge:''}:isWalkingLevel(lesson)?{retrieve:info.job,solution:info.reference[language],bridge:'Explain your prediction, then try the other load.'}:guides[lesson];
+  const solution=!isWheelLevel(lesson)&&!walk&&language==='java'?guide.solution.replaceAll('motor(', 'Robot.motor(').replaceAll('wait(', 'Robot.waitTicks('):guide.solution;
   el('next-edit').textContent=walk?.edit??({L01:'Change turn_ticks.',L02:'Trace the if comparison.',L03:'Change repeats.',L04:'Test lift_ticks.'})[lesson as keyof typeof guides];
   el('predict-prompt').textContent=walk?.predict??({L01:'Where will this code stop the beam?',L02:'Which branch will run from this start?',L03:'Which checkpoints will this loop reach?',L04:'Will the elbow finish lifting before the turn?'})[lesson as keyof typeof guides];
   el('reflect-prompt').textContent=walk?.reflect??({L01:'Why did the beam stop there?',L02:'Why did that branch run?',L03:'Which calls ran on every repeat?',L04:'Why must the lift finish before the turn?'})[lesson as keyof typeof guides];
@@ -33,7 +34,7 @@ export function renderTeaching(lesson:LessonId, language:Language) {
   el('next-hint').onclick=()=>{hintIndex=Math.min(info.hints.length-1,hintIndex+1);renderHint();if(hintIndex===info.hints.length-1)el('previous-hint').focus();};
   el('show-solution').onclick=()=>{worked=true;renderHint();el('previous-hint').focus();};
   el('solution-explanation').querySelector('p')!.textContent=`${solution} Try the edits yourself; your draft stays.`;
-  el('solution-explanation').classList.toggle('walk-example',!!walk);
+  el('solution-explanation').classList.toggle('walk-example',!!walk||isWheelLevel(lesson));
   renderHint();
 
 }

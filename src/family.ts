@@ -1,3 +1,4 @@
+import {isWheelLevel} from './wheel-model.ts';
 import {isWalkingLevel,walkingTargets} from './walking-levels.ts';
 import {arenaSummary,type ArenaSummary,type ArenaParticipant} from './arena.ts';
 import {arenaMarkup} from './arena-view.ts';
@@ -201,9 +202,9 @@ export function attachFamily(hooks:Hooks){
   button.disabled=checking||!hooks.canEdit()||score?.points!==null&&score?.points!==undefined;
   button.textContent=score?.points!==null&&score?.points!==undefined?'Challenge checked ✓':'Check & save progress';
   let guide=document.getElementById('score-guide');if(!guide){guide=document.createElement('p');guide.id='score-guide';q('progress-sync').after(guide);}
-  if(isWalkingLevel(hooks.lesson())){
+  if(isWalkingLevel(hooks.lesson())||isWheelLevel(hooks.lesson())){
    button.textContent=hooks.lesson()==='walk-adapt'?'Check both loads':'Check delivery';
-   guide.textContent='Checked lab deliveries save to your profile. Walking Lab awards no family points.';
+   guide.textContent=isWheelLevel(hooks.lesson())?'Checked deliveries save to your profile. Wheel Lab awards no family points.':'Checked lab deliveries save to your profile. Walking Lab awards no family points.';
    return;
   }
   guide.textContent=family?score?.points!==null&&score?.points!==undefined?'Earned points stay yours. Run is free practice.':`Run is free practice. ${score?.checks??0} scored checks · ${score?.available??100} points available on your next check. Checks 1–10 earn 100, then 10 fewer every ten, down to 50. Help is free.`:'Sign in to score. Run is free practice.';
@@ -214,11 +215,11 @@ export function attachFamily(hooks:Hooks){
   const draft={...hooks.draft()},who=identity,beforeBadges=family.arena?.badges.length??0;
   checking=true;hooks.checking(true);checkId=crypto.randomUUID();checkRevision=(family.checkRevision??0)+1;cancelPromise=undefined;checkAbort=new AbortController();q('stop-check').hidden=false;updateCheckButton();
   let submittedId=checkId;
-  progressMessage(isWalkingLevel(draft.lesson)?'Checking this delivery…':'Checking this code for points… Your draft is kept.');
+  progressMessage(isWalkingLevel(draft.lesson)||isWheelLevel(draft.lesson)?'Checking this delivery…':'Checking this code for points… Your draft is kept.');
   try{
    let result=await request('/verify',{...draft,id:checkId,checkRevision:checkRevision-1},checkAbort.signal);if(who!==identity)return;
    await refresh();if(who!==identity)return;
-   if(isWalkingLevel(draft.lesson)){
+   if(isWalkingLevel(draft.lesson)||isWheelLevel(draft.lesson)){
     if(checkAbort?.signal.aborted)return;
     if(draft.lesson==='walk-adapt'&&result.outcome==='reached'&&!checkAbort?.signal.aborted){
      const other=walkingTargets[draft.lesson].find(t=>t!==draft.target)!;
@@ -230,7 +231,7 @@ export function attachFamily(hooks:Hooks){
     }
     if(checkAbort?.signal.aborted)return;
     const confirmed=draft.lesson==='walk-adapt'?walkingTargets[draft.lesson].every(t=>family!.completed.includes(t)):family!.completed.includes(draft.target);
-    progressMessage(result.outcome==='reached'&&confirmed?(draft.lesson==='walk-adapt'?'Same controller delivered both loads. Lab completion saved.':'Delivery checked and saved.'):'Delivery unconfirmed. '+(result.error||'Inspect the contact timeline in practice.'));
+    progressMessage(result.outcome==='reached'&&confirmed?(draft.lesson==='walk-adapt'?'Same controller delivered both loads. Lab completion saved.':'Delivery checked and saved.'):'Delivery unconfirmed. '+(result.error||(isWheelLevel(draft.lesson)?'Run again and check the tile where the rover stopped.':'Inspect the contact timeline in practice.')));
     return;
    }
    const bonus=(family!.arena?.badges.length??0)>beforeBadges?200:0,earned=result.pointsEarned??0;
