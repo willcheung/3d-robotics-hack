@@ -1,5 +1,15 @@
 # Public progress
 
+## Playable homepage and Circuit Lab · local review, November 30, 2026
+
+The manual candidate on `codex/playable-circuit` starts from accepted main `6f50ad3da602f98bb16e4f04dc46bcc2be9ef37d`. Walking Lab was still separate at `3f7decbbec0e0f913bd94f7f06a361ffc243684b`. Its homepage card shows a preview and its review status. Circuit practice records its drafts on the device and awards zero family points.
+
+The playable source at `6f5e3cebd4025d70ee2b656856a3b915a1045c7d` passed the production build, 57 model and preview tests, 74 family service tests, six focused Java compiler and tracing checks, and 14 Chromium game and course checks. All 24 family browser cases passed on `01a0009658577b9c44585bffddedaf01ab986b64`, including both languages across all four scored missions, account switches and fresh-device draft restoration. The later source change added Circuit Lab event inspection and error navigation. The app, family, weekly-summary and runtime packages passed their offline package checks. [Local play guide and four screenshots](CIRCUIT-LAB.md)
+
+The design and model reviews kept one new idea in each experiment. The first links a pin reading to a lamp, the second changes the wire while preserving the code, and the third separates a new press from a stored winner. In an informed learner walkthrough, the event inspector showed D3 HIGH alongside a D2 LOW read, then the same press lit D8 after the repair. The buzzer replay showed a released input and a retained winner. The teacher review prompted a selectable error line, free worked help and direct mobile links to each lab. Guest entry, explanations and recovery were reviewed in Chromium using synthetic drafts. Learner independence, class pacing and physical-device use still need observation.
+
+Next action is a local playtest with a learner using the two explanation prompts in the guide. Merge and deployment remain separate decisions.
+
 ## TRACE-01 follow-up — Half-speed default, October 30, 2026
 
 - Status: done; [PR #18](https://github.com/willcheung/3d-robotics-hack/pull/18) merged and verified on [RoboLab](https://robolab.vibecodingdad.com). Practice opens at **0.5× · slow** for Python and Java across L01–L04. A learner's selected speed carries through runs, Reset and context changes; a reload starts at half speed again.
