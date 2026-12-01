@@ -8,7 +8,7 @@ async function finished(page:Page){
 }
 for(const lang of ['python','java'] as const)test('Walking Lab '+lang+' route, turn and adaptive controller',async({page})=>{
   test.setTimeout(300000);
-  await page.goto('/');await page.locator('#language').selectOption(lang);
+  await page.goto('/?lab=walk-route');await page.locator('#language').selectOption(lang);
   await page.locator('#execution-speed').selectOption('2');
   for(const id of walkingLevels){
     const info=getLesson(id);
@@ -99,7 +99,7 @@ for(const lang of ['python','java'] as const)test('Walking Lab '+lang+' route, t
   }
 });
 test('Walking Lab guest drafts, restore, keyboard, Stop and narrow recovery',async({page})=>{
-  test.setTimeout(90000);await page.goto('/');const code=page.locator('#code');
+  test.setTimeout(90000);await page.goto('/?lab=walk-route');const code=page.locator('#code');
   for(const id of walkingLevels)for(const lang of ['python','java'] as const){
     await page.locator('#labs-level').selectOption(id);await page.locator('#language').selectOption(lang);
     await code.fill(lang==='java'?'// '+id:'# '+id);
