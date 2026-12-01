@@ -1,5 +1,9 @@
 # Public progress
 
+## Circuit Lab LED wiring · local review, November 30, 2026
+
+On the playable review branch, both LED legs now have visible connections. Each output runs through its own labeled 330 Ω resistor. The cathodes connect to the labeled Uno GND socket. The desktop and narrow screenshots were refreshed. The local build and all ten Circuit Lab browser tests passed, including a check that follows the rendered segments from each output socket to ground. The existing local preview serves the changes with its account process intact.
+
 ## Site-wide family sign-in · local review, November 30, 2026
 
 The shared account menu opens on the homepage, in Circuit Lab and in Robot Missions. Parent email, student codes, family management and sign-out use the existing family session. A student can sign in directly on a circuit exercise, and a sign-out clears the profile in other open tabs. Circuit drafts and recordings remain scoped to the profile on this device. The local review uses disposable families and an on-device inbox. [Local play guide](CIRCUIT-LAB.md)

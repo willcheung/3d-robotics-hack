@@ -100,3 +100,41 @@ test('shared device continues each profile’s own lab and preserves locked cour
   await page.goto('/');await page.locator('#continue').click();await expect(page.locator('html')).toHaveAttribute('data-profile','review-b');await expect(page.locator('#target')).toHaveValue('reverse');await expect(page.locator('#code')).toHaveValue('// private rescue');
   owner='review-a';await page.goto('/');await page.locator('#continue').click();await expect(page.locator('#rule')).toHaveValue('// private circuit');await expect(page.locator('#rule-lang')).toHaveValue('java');
 });
+
+test('each LED has a series resistor and both legs form a continuous path to an Uno ground socket',async({page})=>{
+  for(const exercise of ['light','buzzer']){
+    await page.goto('/?lab=circuit&exercise='+exercise);
+    const board=page.locator('#board svg');
+    await expect(board.locator('.external-led')).toHaveCount(exercise==='light'?1:2);
+    for(const side of exercise==='light'?['Blue']:['Blue','Red']){
+      const output=side==='Blue'?8:9;
+      const lamp=board.getByRole('button',{name:side+' LED on D'+output});
+      await expect(lamp.getByText('330 Ω')).toBeVisible();
+      const connected=await lamp.evaluate((group,pin)=>{
+        const svg=group.closest('svg')!;
+        const sockets=svg.querySelectorAll<SVGRectElement>('[data-part="pins"] rect[width="4"]');
+        const rail=svg.querySelector<SVGPathElement>('.ground-wire')!;
+        const path=(name:string)=>group.querySelector<SVGPathElement>('.'+name)!;
+        const resistor=group.querySelector<SVGRectElement>('.resistor')!;
+        // Compare actual painted geometry, including nested SVG transforms.
+        function touches(line:SVGPathElement,end:boolean,part:SVGGeometryElement){
+          const point=line.getPointAtLength(end?line.getTotalLength():0)
+            .matrixTransform(line.getCTM()!).matrixTransform(part.getCTM()!.inverse());
+          return part.isPointInFill(point)||part.isPointInStroke(point);
+        }
+        return [
+          touches(path('output-wire'),false,sockets[pin===8?9:8]),
+          touches(path('output-wire'),true,resistor),
+          touches(path('anode-wire'),false,resistor),
+          touches(path('anode-wire'),true,path('anode')),
+          touches(path('cathode-wire'),false,path('cathode')),
+          touches(path('cathode-wire'),true,rail),
+          touches(rail,true,sockets[3]),
+        ];
+      },output);
+      expect(connected).toEqual(Array(7).fill(true));
+      await lamp.focus();await page.keyboard.press('Enter');
+      await expect(page.locator('#part-note')).toContainText('cathode');
+    }
+  }
+});
