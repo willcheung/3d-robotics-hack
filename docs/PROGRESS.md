@@ -1,5 +1,11 @@
 # Public progress
 
+## Site-wide family sign-in · local review, November 30, 2026
+
+The shared account menu opens on the homepage, in Circuit Lab and in Robot Missions. Parent email, student codes, family management and sign-out use the existing family session. A student can sign in directly on a circuit exercise, and a sign-out clears the profile in other open tabs. Circuit drafts and recordings remain scoped to the profile on this device. The local review uses disposable families and an on-device inbox. [Local play guide](CIRCUIT-LAB.md)
+
+The follow-up on `codex/playable-circuit` starts at `545d8eab189724d7ee8db3d0e44d31c6b65c8a20`. Tested source `1e2c7e879e388b97ceba87346026fb04f3399559` passed the production build, 18 Chromium navigation and game cases, and 57 model and preview cases. The family service passed 74 cases. The 28-case family browser run covered both languages across all four scored missions, cross-lab registration, student switching, stale sessions, saved drafts and fresh-device recovery. Desktop and narrow screenshots use disposable fixtures. Next action is owner review at the local play link.
+
 ## Playable homepage and Circuit Lab · local review, November 30, 2026
 
 The manual candidate on `codex/playable-circuit` starts from accepted main `6f50ad3da602f98bb16e4f04dc46bcc2be9ef37d`. Walking Lab was still separate at `3f7decbbec0e0f913bd94f7f06a361ffc243684b`. Its homepage card shows a preview and its review status. Circuit practice records its drafts on the device and awards zero family points.
