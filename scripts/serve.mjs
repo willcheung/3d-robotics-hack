@@ -57,8 +57,13 @@ const cleanup = async () => {
 try {
   if (dev) {
     const { createServer } = await import('vite');
-    const vite = await createServer({ server: { host: '127.0.0.1', port: Number(new URL(app).port), strictPort: true } });
-    vite.middlewares.use((req,res,next)=>{ void handleApi(req,res).then(handled=>{if(!handled) next();}); });
+    // Register the runner before Vite's HTML fallback and terminal 404.
+    const runnerApi = {name:'robolab-runner',configureServer(server){
+      server.middlewares.use((req,res,next)=>{
+        void handleApi(req,res).then(handled=>{if(!handled)next();},next);
+      });
+    }};
+    const vite = await createServer({plugins:[runnerApi],server:{host:'127.0.0.1',port:Number(new URL(app).port),strictPort:true}});
     await vite.listen(); servers.push(()=>vite.close());
   } else {
     const server = http.createServer((req, res) => { void handleApi(req,res).then(handled=>{if(!handled) void serve(appRoot,req,res,false);}); });

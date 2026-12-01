@@ -1,10 +1,13 @@
+import {isGateLevel} from './gate-model.ts';
+import {isWheelLevel} from './wheel-model.ts';
+import {isWalkingLevel,walkingTargets} from './walking-levels.ts';
 import {attachAccount,type Family,type Attempt} from './site-account.ts';
 import {draftSync,readDraftBase} from './draft-sync.ts';
 import {getLesson} from './lessons.ts';
 import {challengeLabels} from './progress-view.ts';
 import {valuesText} from './run-values.ts';
 import {curriculumHeader,curriculumRows,bindCurriculumPreviews} from './curriculum-view.ts';
-import {lessonIds,lessonTargets,targetLesson,draftKey,type LessonId} from './model.ts';
+import {draftLessonIds as lessonIds,lessonTargets,targetLesson,draftKey,type LessonId} from './model.ts';
 type Language='python'|'java';
 type Hooks={ready?:()=>void;draft:()=>{source:string;language:Language;target:string;lesson:LessonId};lesson:()=>LessonId;openLesson:(lesson:LessonId,target?:string)=>void;draftFor:(language:Language,lesson?:LessonId)=>string;targetFor:(language:Language,lesson?:LessonId)=>string;load:(language:Language,source:string,lesson?:LessonId,target?:string)=>void;profile:(id:string|null,drafts:Family['drafts'],completed:string[],passive:boolean)=>void;progress:(completed:string[],signedIn:boolean,pending?:string[])=>void;running:()=>boolean;checking:(active:boolean)=>void;canEdit:(lesson?:LessonId)=>boolean;stop:()=>void};
 const hosted=import.meta.env.VITE_HOSTED==='1';
@@ -66,11 +69,12 @@ export function attachFamily(hooks:Hooks){
  function renderCurriculum(){
   q('curriculum-list').innerHTML=curriculumRows(family?.completed??[]);
   bindCurriculumPreviews(q('curriculum-list'));
+  shell.querySelectorAll<HTMLButtonElement>('[data-lab]').forEach(b=>b.onclick=()=>{hooks.openLesson(b.dataset.lab as LessonId);dialog('curriculum-dialog').close();q('code').focus({preventScroll:true});});
   shell.querySelectorAll<HTMLButtonElement>('[data-lesson]').forEach(b=>b.onclick=()=>{hooks.openLesson(b.dataset.lesson as LessonId);dialog('curriculum-dialog').close();q(hooks.canEdit()?'code':'preview-title').focus({preventScroll:true});});
  }
  function renderHistory(){
   const rows=[...localHistory,...(family?.history??[])];const unique=[...new Map(rows.map(a=>[a.id,a])).values()].sort((a,b)=>(b.at??'').localeCompare(a.at??'')).slice(0,12);
-  historyDialog.innerHTML=`<div class="dialog-heading"><h2>Run history</h2><button id="history-close">Close ✕</button></div><p>Latest 12 runs ${family?'for your profile':'on this device'}. Code contains the values you tried; final robot measurements appear below. Console output keeps up to 4,000 characters. Arbitrary variables are not recorded.</p><div class="experiment-list">${unique.map((a,i)=>`<article><div><strong>${escape(challengeLabels[a.target]??a.target)} · ${a.language==='java'?'Java':'Python'}</strong><span>${a.verified&&a.outcome==='reached'?'✓ Challenge complete':a.outcome==='reached'?'Practice passed · '+(pending.some(row=>row.id===a.id)?'waiting to sync':family?.completed.includes(a.target)?'challenge already complete':family?'not server confirmed':'on this device'):a.outcome==='missed'?'Not yet':escape(a.outcome)}${a.seconds!==null?` · ${a.seconds.toFixed(2)} simulated seconds`:''}</span><small>${a.at?escape(new Date(a.at).toLocaleString()):''}</small><p>${escape(valuesText(a.values??{}))}</p><details><summary>Code & console from this run</summary><pre class="history-code">${escape(a.source)}</pre><h4>Console output</h4><pre>${escape(a.output||a.error||'No printed output.')}</pre></details></div><button data-history="${i}">Restore this code</button></article>`).join('')||'<p>Your runs will appear here after you Run.</p>'}</div>`;
+  historyDialog.innerHTML=`<div class="dialog-heading"><h2>Run history</h2><button id="history-close">Close ✕</button></div><p>Latest 12 runs ${family?'for your profile':'on this device'}. Code contains the values you tried; final robot measurements appear below. Console output keeps up to 4,000 characters. Arbitrary variables are not recorded.</p><div class="experiment-list">${unique.map((a,i)=>`<article><div><strong>${escape(challengeLabels[a.target]??a.target)} · ${a.language==='java'?'Java':'Python'}</strong><span>${a.verified&&a.outcome==='reached'?(a.target.startsWith('walk-')?'✓ Checked load delivery':'✓ Challenge complete'):a.outcome==='reached'?'Practice passed · '+(pending.some(row=>row.id===a.id)?'waiting to sync':family?.completed.includes(a.target)?'challenge already complete':family?'not server confirmed':'on this device'):a.outcome==='missed'?(!a.verified&&a.target.startsWith('walk-route-')&&a.values?.parcel==='on tray'?'Practice walk':'Not yet'):escape(a.outcome)}${a.seconds!==null?` · ${a.seconds.toFixed(2)} simulated seconds`:''}</span><small>${a.at?escape(new Date(a.at).toLocaleString()):''}</small><p>${escape(valuesText(a.values??{}))}</p><details><summary>Code & console from this run</summary><pre class="history-code">${escape(a.source)}</pre><h4>Console output</h4><pre>${escape(a.output||a.error||'No printed output.')}</pre></details></div><button data-history="${i}">Restore this code</button></article>`).join('')||'<p>Your runs will appear here after you Run.</p>'}</div>`;
   q('history-close').onclick=()=>historyDialog.close();
   historyDialog.querySelectorAll<HTMLButtonElement>('[data-history]').forEach(button=>button.onclick=async()=>{
    const a=unique[Number(button.dataset.history)],who=identity,id=targetLesson(a.target),before=hooks.draft();if(!hooks.canEdit(id)){progressMessage('Finish the previous mission before restoring this run.');return;}
@@ -102,6 +106,11 @@ export function attachFamily(hooks:Hooks){
   button.disabled=checking||!hooks.canEdit()||score?.points!==null&&score?.points!==undefined;
   button.textContent=score?.points!==null&&score?.points!==undefined?'Challenge checked ✓':'Check & save progress';
   let guide=document.getElementById('score-guide');if(!guide){guide=document.createElement('p');guide.id='score-guide';q('progress-sync').after(guide);}
+  if(isWalkingLevel(hooks.lesson())||isWheelLevel(hooks.lesson())){
+   button.textContent=hooks.lesson()==='walk-adapt'?'Check both loads':isGateLevel(hooks.lesson())?'Check gate':'Check delivery';
+   guide.textContent=isGateLevel(hooks.lesson())?'Checked gate crossings save to your profile. Wheel Lab awards no family points.':isWheelLevel(hooks.lesson())?'Checked deliveries save to your profile. Wheel Lab awards no family points.':'Checked lab deliveries save to your profile. Walking Lab awards no family points.';
+   return;
+  }
   guide.textContent=family?score?.points!==null&&score?.points!==undefined?'Earned points stay yours. Run is free practice.':`Run is free practice. ${score?.checks??0} scored checks · ${score?.available??100} points available on your next check. Checks 1–10 earn 100, then 10 fewer every ten, down to 50. Help is free.`:'Sign in to score. Run is free practice.';
  }
  q('verify-cloud').onclick=async()=>{
@@ -109,11 +118,26 @@ export function attachFamily(hooks:Hooks){
   if(hooks.running()){progressMessage('Finish or stop your practice run before checking.');return;}
   const draft={...hooks.draft()},who=identity,beforeBadges=family.arena?.badges.length??0;
   checking=true;hooks.checking(true);checkId=crypto.randomUUID();checkRevision=(family.checkRevision??0)+1;cancelPromise=undefined;checkAbort=new AbortController();q('stop-check').hidden=false;updateCheckButton();
-  const submittedId=checkId;
-  progressMessage('Checking this code for points… Your draft is kept.');
+  let submittedId=checkId;
+  progressMessage(isWalkingLevel(draft.lesson)||isWheelLevel(draft.lesson)?'Checking this delivery…':'Checking this code for points… Your draft is kept.');
   try{
-   const result=await request('/verify',{...draft,id:checkId,checkRevision:checkRevision-1},checkAbort.signal);if(who!==identity)return;
+   let result=await request('/verify',{...draft,id:checkId,checkRevision:checkRevision-1},checkAbort.signal);if(who!==identity)return;
    await refresh();if(who!==identity)return;
+   if(isWalkingLevel(draft.lesson)||isWheelLevel(draft.lesson)){
+    if(checkAbort?.signal.aborted)return;
+    if(draft.lesson==='walk-adapt'&&result.outcome==='reached'&&!checkAbort?.signal.aborted){
+     const other=walkingTargets[draft.lesson].find(t=>t!==draft.target)!;
+     checkId=crypto.randomUUID();submittedId=checkId;checkRevision=(family!.checkRevision??0)+1;
+     progressMessage('Checking the other load with the same source…');
+     result=await request('/verify',{...draft,target:other,id:checkId,checkRevision:checkRevision-1},checkAbort.signal);
+     if(who!==identity)return;
+     await refresh();if(who!==identity)return;
+    }
+    if(checkAbort?.signal.aborted)return;
+    const confirmed=draft.lesson==='walk-adapt'?walkingTargets[draft.lesson].every(t=>family!.completed.includes(t)):family!.completed.includes(draft.target);
+    progressMessage(result.outcome==='reached'&&confirmed?(draft.lesson==='walk-adapt'?'Same controller delivered both loads. Lab completion saved.':isGateLevel(draft.lesson)?'Gate crossing checked and saved.':'Delivery checked and saved.'):(isGateLevel(draft.lesson)?'Gate unconfirmed. ':'Delivery unconfirmed. ')+(result.error||(isGateLevel(draft.lesson)?'Try a new pair of speeds and inspect the trail.':isWheelLevel(draft.lesson)?'Run again and check the tile where the rover stopped.':'Inspect the contact timeline in practice.')));
+    return;
+   }
    const bonus=(family!.arena?.badges.length??0)>beforeBadges?200:0,earned=result.pointsEarned??0;
    const score=family!.arena?.missions.flatMap(m=>m.challenges).find(c=>c.target===draft.target);
    progressMessage(result.outcome==='reached'?earned?`Challenge complete · +${earned-bonus} points.${bonus?' Mission badge earned · +200 bonus.':''}`:'Challenge already recorded. No extra points.':result.outcome==='missed'?`Check counted. ${score?.checks??''} scored checks · ${score?.available??''} points available. Practice with Run and try again.`:`Check not counted. ${result.error||'Fix the code and try again.'}`);

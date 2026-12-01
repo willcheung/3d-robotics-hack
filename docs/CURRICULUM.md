@@ -192,3 +192,13 @@ The existing multi-lesson map and saved journal now support L03's integration. F
 ## Mission 4 implemented contract
 
 The owner authorized S04 design and implementation after Missions 1–3 landed. [MISSION-04.md](MISSION-04.md) freezes Parcel Port: coordinate shoulder yaw, elbow lift and jaw gap with familiar sequential calls, waits and payload readings. Three cases change the receiving pose and direction. Functions remain L05. The landed and deployed implementation follows that contract; [MISSION-04-QA.md](MISSION-04-QA.md) records checks and persona findings, and [PROGRESS.md](PROGRESS.md) records staging/provider acceptance and the daily-allowance block on remaining public runtime checks. Actual classroom observation remains pending.
+
+### Wheel Lab
+
+Open **Labs → Wheel Lab → Straight bridge**. The starter rolls one tile toward the crew on tile 3. The learner sees where the rover stopped, edits the distance and runs again from the dock. **Show me how** reveals a worked edit on request.
+
+**Left gate** introduces steering in a flat loading yard. Start with equal wheel speeds, change one side and compare the trail against the two cones. **Try wheels** runs a three-second experiment with live controls. **Use speeds in code** copies the current pair into a single-call starter. Each Python `await steer(left, right)` or Java `Robot.steer(left, right)` drives for three seconds. Both sides accept −100 to 100 percent. The initial arrow shows forward. A faster right side bends a forward path to the rover’s left. The finite rover footprint must clear the line between the posts and finish without touching a cone or the yard boundary. The wheel test is free exploration. Running the program from START demonstrates whether the selected pair works on its own.
+
+**Mirrored gate** moves the cones to the other side. The learner predicts which side should roll faster, tries the previous program, then changes it. Several speed pairs work. A prediction is a prompt for reflection and carries no points. The ideal level-ground model omits wheel slip and acceleration.
+
+**One corner** remains available for extra bridge practice. A left turn at tile 2 lines up the next drive to tile 4. On both bridge routes the rover brakes before it can leave the deck. A checked delivery requires finishing on the crew’s tile without triggering the brake. All four activities support Python and Java, open directly, and award zero arena points. Walking Lab remains available for exploring foot placement and balance.

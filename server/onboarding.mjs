@@ -1,3 +1,5 @@
+import {isWheelLevel,wheelNames} from '../src/wheel-model.ts';
+import {isWalkingLevel,levelNames} from '../src/walking-levels.ts';
 import {createHmac,randomBytes,randomInt,createCipheriv,createDecipheriv,timingSafeEqual,hkdfSync} from 'node:crypto';
 import {HttpError,update,current,profileIn,familyPath,hashCode,createFamily,setupIdentity,validAttempt,login,weekStart} from './family-store.mjs';
 import {normalizeEmail,recoveryIndex,EMAIL_LIMIT_PATH} from './recovery.mjs';
@@ -262,7 +264,7 @@ export function onboardingService({store,password,appOrigin,mail,enqueue,now=()=
     if(!active.length)return {value:f,result:null};
     const rows=active.map(p=>{
      const name=p.name.replace(/[\r\n]/g,' '),runs=p.activity?.[week]??0;
-     const newly=Object.entries(p.missionCompleted??{}).filter(([,at])=>Date.parse(at)>=start&&Date.parse(at)<end).map(([lesson])=>'Mission '+Number(lesson.slice(1)));
+     const newly=Object.entries(p.missionCompleted??{}).filter(([,at])=>Date.parse(at)>=start&&Date.parse(at)<end).map(([lesson])=>isWheelLevel(lesson)?'Wheel Lab · '+wheelNames[lesson]:isWalkingLevel(lesson)?'Walking Lab '+levelNames[lesson]:'Mission '+Number(lesson.slice(1)));
      const progress=newly.length?`${name} completed ${new Intl.ListFormat('en-US',{style:'long',type:'conjunction'}).format(newly)}.`:`${name} kept practicing.`;
      return `${name} ran code ${runs} ${runs===1?'time':'times'} this week.\n${progress}\n\nAsk ${name}:\n"What did you change in your code? What did the robot do?"`;
     });

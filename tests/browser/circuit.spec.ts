@@ -8,7 +8,7 @@ const shoot=async(page:Page,file:string)=>{mkdirSync('work/circuit-review',{recu
 
 test('guest aims the original station and carries exact buzzer events from the homepage',async({page})=>{
   await page.goto('/');await expect(page.getByRole('heading',{name:'What do you want to make?'})).toBeVisible();
-  await expect(page.getByText('Under local review')).toBeVisible();
+  await expect(page.locator('#walking-card .entry-link')).toHaveAttribute('href','/?lab=walk-route');
   await page.locator('#aim').click();await expect(page.locator('#aim-state')).toHaveText('30° / 60°');
   await page.locator('#aim').click();await expect(page.locator('#aim-state')).toContainText('Crew lit');
   await page.keyboard.press('b');await page.keyboard.press('r');

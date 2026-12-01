@@ -125,3 +125,7 @@ Use **Reset** for the declared starting pose, **Restore example** to replace onl
 ## Parents and returning students
 
 Use **Parent sign in** in the header on any computer, then enter the emailed code. An existing email resumes its family after verification. The parent dashboard shows each child's progress and next mission, manages student logins and stores the optional weekly-summary preference. Students use their private student codes to resume their own drafts and progress. Weekly delivery availability is shown in the dashboard.
+
+## Walking Lab
+
+Choose **Labs → Walking Lab → Beginner**, or open a level directly in the curriculum’s Labs section. Python and Java share the bridge and controls. For the expected first run, a repair and the two-load challenge, use the [Walking Lab playtest guide](docs/WALKING-LAB.md#playtest).

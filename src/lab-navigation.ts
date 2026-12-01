@@ -1,4 +1,6 @@
-import {lessonIds,lessonTargets,type LessonId} from './model.ts';
+import {isWheelLevel} from './wheel-model.ts';
+import {isWalkingLevel} from './walking-levels.ts';
+import {draftLessonIds as lessonIds,lessonTargets,type LessonId} from './model.ts';
 import type {ExperimentId, Language} from './circuit-model.ts';
 export const experiments: ExperimentId[] = ['light','wire','buzzer'];
 export type Place = {lab:'circuit'; exercise:ExperimentId; lang:Language} | {lab:'robot'; exercise:LessonId; lang:Language; target:string};
@@ -26,7 +28,10 @@ export function readPlace(prefix:string):Place|null {
 }
 export function placeUrl(place:Place) {
   const params = new URLSearchParams({lab:place.lab,exercise:place.exercise,lang:place.lang});
-  if (place.lab==='robot') params.set('target',place.target);
+  if (place.lab==='robot'){
+    if(isWheelLevel(place.exercise)||isWalkingLevel(place.exercise)){params.set('lab',place.exercise);params.delete('exercise');}
+    params.set('target',place.target);
+  }
   return '/?'+params;
 }
 export function remember(prefix:string,place:Place) {

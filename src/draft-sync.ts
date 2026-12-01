@@ -1,4 +1,4 @@
-import {draftKey,type LessonId} from './model.ts';
+import {draftKey,draftLessonIds,type LessonId} from './model.ts';
 export type SavedDraft={source:string;target?:string;revision:number};
 export type DraftSnapshot={source:string;target:string;language:'python'|'java';lesson:LessonId};
 type WriteIntent={id:string;draft:DraftSnapshot;revision:number};
@@ -10,7 +10,7 @@ const intentPrefix=(owner:string)=>`robolab.profile.${owner}.saving.`;
 function intents(owner:string):WriteIntent[]{
  const found:WriteIntent[]=[];
  try{for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(!key?.startsWith(intentPrefix(owner)))continue;let row;try{row=JSON.parse(localStorage.getItem(key)||'null');}catch{continue;}
-  if(row&&key===intentPrefix(owner)+row.id&&Number.isSafeInteger(row.revision)&&row.revision>=0&&['L01','L02','L03','L04'].includes(row.draft?.lesson)&&['python','java'].includes(row.draft?.language)&&typeof row.draft?.source==='string'&&typeof row.draft?.target==='string')found.push(row);
+  if(row&&key===intentPrefix(owner)+row.id&&Number.isSafeInteger(row.revision)&&row.revision>=0&&draftLessonIds.includes(row.draft?.lesson)&&['python','java'].includes(row.draft?.language)&&typeof row.draft?.source==='string'&&typeof row.draft?.target==='string')found.push(row);
  }}catch{/* Other locally saved work remains usable if an intent is corrupt. */}
  return found;
 }

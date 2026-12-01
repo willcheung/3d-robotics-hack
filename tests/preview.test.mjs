@@ -13,10 +13,10 @@ async function freePort() {
   const port=server.address().port;
   await new Promise(resolve=>server.close(resolve));return port;
 }
-async function preview(t,root,appOverride) {
+async function preview(t,root,appOverride,dev=false) {
   const app=appOverride||`http://127.0.0.1:${await freePort()}`;
   let runtime;do {runtime=`http://127.0.0.1:${await freePort()}`;} while(runtime===app);
-  const child=spawn(process.execPath,['scripts/serve.mjs'],{env:{...process.env,ROBOLAB_HOSTED:'0',APP_ORIGIN:app,VITE_RUNTIME_ORIGIN:runtime,APP_DIST:path.join(root,'app'),RUNTIME_DIST:path.join(root,'runtime'),TMPDIR:root,TMP:root,TEMP:root},stdio:['ignore','pipe','pipe']});
+  const child=spawn(process.execPath,['scripts/serve.mjs',...(dev?['--dev']:[])],{env:{...process.env,ROBOLAB_HOSTED:'0',APP_ORIGIN:app,VITE_RUNTIME_ORIGIN:runtime,APP_DIST:path.join(root,'app'),RUNTIME_DIST:path.join(root,'runtime'),TMPDIR:root,TMP:root,TEMP:root},stdio:['ignore','pipe','pipe']});
   const exited=once(child,'exit');let stopped=false;
   const stop=async()=>{if(stopped)return;stopped=true;if(child.exitCode===null&&child.signalCode===null)child.kill('SIGTERM');await exited;};
   t.after(stop);
@@ -64,4 +64,17 @@ test('incomplete build fails before listening and leaves no preview snapshot', {
   await fixture(root,'A');await rm(path.join(root,'runtime','worker.js'));
   await assert.rejects(preview(t,root),/Preview build is incomplete/);
   assert.deepEqual((await readdir(root)).filter(name=>name.startsWith('robolab-preview-')),[]);
+});
+
+test('development preview routes Java requests through the runner middleware',async t=>{
+  const root=await mkdtemp(path.join(tmpdir(),'robolab-dev-test-'));
+  try{
+    await fixture(root);
+    const server=await preview(t,root,undefined,true);
+    try{
+      const response=await fetch(server.app+'/api/java/run',{method:'POST',headers:{Origin:server.app,'Content-Type':'application/json'},body:'{}'});
+      assert.equal(response.status,400);
+      assert.match((await response.json()).error,/Java source/);
+    }finally{await server.stop();}
+  }finally{await rm(root,{recursive:true,force:true});}
 });

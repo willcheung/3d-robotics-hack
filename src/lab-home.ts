@@ -1,4 +1,6 @@
 import './labs.css';
+import {isWheelLevel} from './wheel-model.ts';
+import {isWalkingLevel} from './walking-levels.ts';
 import {labHeader,attachLabAccount} from './lab-account.ts';
 import {placeUrl,prefixFor,readPlace} from './lab-navigation.ts';
 import {starterPreview,playerName,MAX_SAMPLES,type Sample} from './circuit-model.ts';
@@ -9,13 +11,14 @@ document.title='RoboLab · Choose a lab';
 document.querySelector('#app')!.innerHTML=`
 ${labHeader()}
 <main class="lab-page home-page"><div class="home-intro"><h1>What do you want<br> to <em>make?</em></h1><div><p>Try a machine. Then open its code and make it work your way.</p><a id="continue" class="continue" hidden></a></div></div>
-<nav class="mobile-labs" aria-label="Jump to a lab"><a href="#robot-card">Robot Missions</a><a href="#walking-card">Walking Lab</a><a href="#circuit-card">Circuit Lab</a></nav><div class="lab-cards">
+<nav class="mobile-labs" aria-label="Jump to a lab"><a href="#robot-card">Robot Missions</a><a href="#wheel-card">Wheel Lab</a><a href="#walking-card">Walking Lab</a><a href="#circuit-card">Circuit Lab</a></nav><div class="lab-cards">
 <article class="lab-card" id="robot-card"><div class="card-scene rescue" id="station-mini"></div>
 <div class="card-copy"><h2>Robot Missions</h2><p>Turn the Signal Station searchlight until it finds the crew on the ridge.</p>
 <div class="demo-line"><button id="aim">Aim searchlight ↻</button><output id="aim-state">0° / 60°</output></div>
 <a class="entry-link" href="/?lab=robot&exercise=L01&target=beacon">Open robot course <span>↗</span></a></div></article>
+<article class="lab-card" id="wheel-card"><div class="card-scene walking"><img src="/curriculum/wheel-lab.png" alt="Supply rover on a numbered bridge"></div><div class="card-copy"><h2>Wheel Lab</h2><p>Deliver a crate, then steer the rover through a gate by changing its wheel speeds.</p><a class="entry-link" href="/?lab=wheel-straight">Open Wheel Lab <span>↗</span></a></div></article>
 <article class="lab-card" id="walking-card"><div class="card-scene walking"><img src="/walking-review.png" alt="Relay, the four-legged bridge robot, in the separate Walking Lab review"></div>
-<div class="card-copy"><h2>Walking Lab</h2><p>Take one step with Relay, the four-legged robot carrying supplies across a bridge.</p><div class="demo-line"><span class="availability">Under local review</span></div><p class="entry-note">Beginner opens here when review is complete.</p></div></article>
+<div class="card-copy"><h2>Walking Lab</h2><p>Take one step with Relay, the four-legged robot carrying supplies across a bridge.</p><a class="entry-link" href="/?lab=walk-route">Open Walking Lab <span>↗</span></a></div></article>
 <article class="lab-card" id="circuit-card"><div class="card-scene mini-board" id="mini-board">${boardView(true,2)}</div>
 <div class="card-copy"><h2>Circuit Lab</h2><p>Press Blue, then Red. Can the second player steal the point?</p><div class="demo-line"><button class="switch blue" data-switch="1">Blue</button><button class="switch red" data-switch="2">Red</button><output id="home-winner" aria-live="polite">No winner</output></div>
 <a class="entry-link" id="open-circuit" href="/?lab=circuit&exercise=buzzer">Open buzzer code <span>↗</span></a></div></article></div></main>`;
@@ -59,7 +62,7 @@ function showContinue(profile:string|null){
   const place=readPlace(prefixFor(profile));
   link.hidden=!place&&!profile;
   link.href=place?placeUrl(place):'/?lab=robot';
-  link.textContent='Continue '+(place?.lab==='circuit'?'Circuit Lab':'Robot Missions')+' →';
+  link.textContent='Continue '+(place?.lab==='circuit'?'Circuit Lab':place&&isWheelLevel(place.exercise)?'Wheel Lab':place&&isWalkingLevel(place.exercise)?'Walking Lab':'Robot Missions')+' →';
 }
 attachLabAccount(showContinue);
 window.addEventListener('storage',e=>{

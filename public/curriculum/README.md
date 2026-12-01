@@ -36,3 +36,5 @@ Illustrative poses are not evidence of a successful program or a learner pilot.
 When a new scene lands, replace its concept asset, update the corresponding
 `previews` entry in `src/curriculum-view.ts`, and record source/framing here.
 Keep the job visible and avoid exposing solution code in a preview.
+
+Walking Lab uses a local Chromium capture of the original Three.js scene at its initial left-loaded stance. Open the Beginner level at desktop width, reset the camera and capture the scene canvas with the camera controls and captions hidden. The same trusted pose drives the parked and moving views. The image contains only the synthetic bridge, rescue robot and crew.

@@ -258,3 +258,22 @@ test('teaching playback leases cover five minutes without changing scored-check 
  await assert.rejects(reserveServiceRun(store,a,randomUUID(),{now:now+120001}),e=>e.status===429);
  await releaseServiceRun(store,a,practice);
 });
+
+test('Advanced lab confirms two loads for identical verified source and preserves family standings',async()=>{
+ const {store,a,b}=await fixtures();
+ const check=async(target,source,language='python')=>{
+  const revision=(await current(store,a)).profile.arena?.revision??0;
+  const input=attempt({target,source,language,checkRevision:revision});
+  await reserveRun(store,a,input.id,input);
+  return recordAttempt(store,a,input,true,revision+1);
+ };
+ await recordAttempt(store,a,attempt({target:'walk-adapt-left',source:'one'}));
+ await check('walk-adapt-left','one');
+ await check('walk-adapt-right','two');
+ await check('walk-adapt-left','two','java');
+ assert.deepEqual((await current(store,a)).profile.completed,[]);
+ const result=await check('walk-adapt-left','two');assert.equal(result.pointsEarned,0);
+ assert.deepEqual(result.completed,['walk-adapt-left','walk-adapt-right']);
+ const {family,profile}=await current(store,a);assert.equal(view(family,profile).arena.points,0);
+ assert.deepEqual((await current(store,b)).profile.completed,[]);
+});
