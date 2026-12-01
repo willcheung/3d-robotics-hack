@@ -7,8 +7,8 @@ async function run(page:Page){await page.locator('#run-replay').click();await ex
 const shoot=async(page:Page,file:string)=>{mkdirSync('work/circuit-review',{recursive:true});await page.screenshot({path:'work/circuit-review/'+file+'.png',fullPage:true});};
 
 test('guest aims the original station and carries exact buzzer events from the homepage',async({page})=>{
-  await page.goto('/');await expect(page.getByRole('heading',{name:'What do you want to make?'})).toBeVisible();
-  await expect(page.locator('#walking-card .entry-link')).toHaveAttribute('href','/?lab=walk-route');
+  await page.goto('/');await expect(page.getByRole('heading',{name:/Drive it.*Then code it/i})).toBeVisible();
+  await expect(page.locator('#open-library')).toHaveAttribute('href','/?lab=robot&curriculum=1');
   await page.locator('#aim').click();await expect(page.locator('#aim-state')).toHaveText('30° / 60°');
   await page.locator('#aim').click();await expect(page.locator('#aim-state')).toContainText('Crew lit');
   await page.keyboard.press('b');await page.keyboard.press('r');
@@ -74,7 +74,7 @@ for(const lang of ['python','java'] as const){
 test('narrow touch controls, two touch points, parts and replay remain reachable',async({browser,baseURL})=>{
   const ctx=await browser.newContext({baseURL,viewport:{width:390,height:844},hasTouch:true,isMobile:true});
   try{
-    const page=await ctx.newPage();await page.goto('/');await page.getByRole('navigation',{name:'Jump to a lab'}).getByText('Circuit Lab').tap();await expect(page.locator('#circuit-card')).toBeInViewport();await page.locator('.demo-line .blue').tap();await page.locator('.demo-line .red').tap();await shoot(page,'homepage-narrow');await page.locator('#open-circuit').tap();
+    const page=await ctx.newPage();await page.goto('/');await page.getByRole('navigation',{name:'Jump to an activity'}).getByText('Play the buzzer').tap();await expect(page.locator('#circuit-card')).toBeInViewport();await page.locator('.demo-line .blue').tap();await page.locator('.demo-line .red').tap();await shoot(page,'homepage-narrow');await page.locator('#open-circuit').tap();
     const diagram=await page.locator('.board-stage').boundingBox(),art=await page.locator('.board-stage svg').boundingBox();expect(art!.y+art!.height).toBeLessThanOrEqual(diagram!.y+diagram!.height+1);
     await page.getByRole('button',{name:'ATmega328P',exact:true}).tap();await expect(page.locator('#part-note')).toContainText('microcontroller');
     await page.getByRole('button',{name:'5V and GND'}).tap();await expect(page.locator('#part-note')).toContainText('10 kΩ');

@@ -195,6 +195,8 @@ The owner authorized S04 design and implementation after Missions 1–3 landed. 
 
 ### Wheel Lab
 
+The homepage starts with a two-button rover trial. Boost either side, watch its path, then try the gate on the right using the two editable wheel speeds in a real Python or Java call. The same rover model checks both runs. **Open full editor** carries the language and speeds into the mirrored gate. An existing custom draft stays in the editor, with the homepage speeds available in the wheel test. The homepage activity is free practice. The full exercise library includes both Wheel Lab and Walking Lab.
+
 Open **Labs → Wheel Lab → Straight bridge**. The starter rolls one tile toward the crew on tile 3. The learner sees where the rover stopped, edits the distance and runs again from the dock. **Show me how** reveals a worked edit on request.
 
 **Left gate** introduces steering in a flat loading yard. Start with equal wheel speeds, change one side and compare the trail against the two cones. **Try wheels** runs a three-second experiment with live controls. **Use speeds in code** copies the current pair into a single-call starter. Each Python `await steer(left, right)` or Java `Robot.steer(left, right)` drives for three seconds. Both sides accept −100 to 100 percent. The initial arrow shows forward. A faster right side bends a forward path to the rover’s left. The finite rover footprint must clear the line between the posts and finish without touching a cone or the yard boundary. The wheel test is free exploration. Running the program from START demonstrates whether the selected pair works on its own.

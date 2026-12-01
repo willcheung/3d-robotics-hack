@@ -14,13 +14,15 @@ function program(level:WheelLevel,lang:Language,solved:boolean) {
   return java?'public class Main {\n    public static void main(String[] args) throws Exception {\n'+lines.map(l=>'        '+l).join('\n')+'\n    }\n}':
     'from robot import drive'+(corner?', turn_left':'')+'\n\n'+lines.join('\n');
 }
+export function gatePrograms(left:number,right:number){
+  const speeds=left+', '+right;
+  return {python:'from robot import steer\n\n# Left wheels, right wheels (%). Drive for 3 seconds.\nawait steer('+speeds+')',
+    java:'public class Main {\n    public static void main(String[] args) throws Exception {\n        // Left wheels, right wheels (%). Drive for 3 seconds.\n        Robot.steer('+speeds+');\n    }\n}'};
+}
 function gateLesson(id:GateLevel):Lesson {
   const mirror=id==='wheel-gate-right';
-  function code(speeds:string){
-    return {python:'from robot import steer\n\n# Left wheels, right wheels (%). Drive for 3 seconds.\nawait steer('+speeds+')',
-      java:'public class Main {\n    public static void main(String[] args) throws Exception {\n        // Left wheels, right wheels (%). Drive for 3 seconds.\n        Robot.steer('+speeds+');\n    }\n}'};
-  }
-  const starters=code(mirror?'40, 75':'60, 60'),reference=code(mirror?'75, 40':'40, 75');
+  const starters=mirror?gatePrograms(40,75):gatePrograms(60,60);
+  const reference=mirror?gatePrograms(75,40):gatePrograms(40,75);
   return {id,version:1,title:wheelNames[id],job:mirror?'The cones have moved to the other side. Get the whole rover through the new gate.':'Steer the supply rover between the two orange cones. Get all four wheels across.',
     beneficiary:'Loading yard crew',consequence:'The supply rover clears the gate.',application:'Warehouse rovers steer by varying the speeds on their two sides.',
     source:'https://docs.wpilib.org/en/stable/docs/software/kinematics-and-odometry/differential-drive-kinematics.html',otherApplications:'Steering a floor-cleaning robot.',

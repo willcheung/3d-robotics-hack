@@ -28,7 +28,7 @@ test('parent signs up on the homepage and manages the same family in Circuit Lab
   await addStudents(page,['Site pilot']);
   const id=await page.locator('html').getAttribute('data-profile');
   await page.getByRole('button',{name:'Close family progress'}).click();
-  await expect(page.getByRole('heading',{name:'What do you want to make?'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:/Drive it.*Then code it/i})).toBeVisible();
   await page.locator('#open-circuit').click();
   await page.getByRole('button',{name:'Parent dashboard'}).click();
   await expect(page.locator('#family-content')).toContainText('Site pilot');

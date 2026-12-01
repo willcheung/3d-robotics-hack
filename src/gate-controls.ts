@@ -70,7 +70,10 @@ export function gateControls(anchor:HTMLElement,code:HTMLTextAreaElement,paint:(
       code.focus({preventScroll:true});
     }
   };
-  return {open,beginRun:()=>{cancel();if(level)note.textContent='Running your program from START.';},
+  return {open,offerHomePair:(left:number,right:number)=>{
+    inputs[0].value=String(left);inputs[1].value=String(right);showNumbers();
+    note.textContent='The wheel test has your homepage speeds. Your saved program is open in the editor.';
+  },beginRun:()=>{cancel();if(level)note.textContent='Running your program from START.';},
     finishRun:()=>{if(level)note.textContent='Try another pair here, or edit your program directly.';},focus:()=>inputs[0].focus(),clear:()=>{cancel();if(level){note.textContent='Try a pair of speeds from START.';restore();}},
     lock:(locked:boolean)=>{if(locked===disabled)return;disabled=locked;for(const element of panel.querySelectorAll<HTMLInputElement|HTMLButtonElement>('input,button'))element.disabled=locked;
       if(locked&&frame){cancel();note.textContent='Wheel test ended.';restore();}}};

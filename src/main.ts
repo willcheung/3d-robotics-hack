@@ -1,3 +1,4 @@
+import {gatePrograms} from './wheel-lesson.ts';
 import {gateControls} from './gate-controls.ts';
 import {isGateLevel} from './gate-model.ts';
 import {wheelNames,isWheelLevel,tileIndex} from './wheel-model.ts';
@@ -639,10 +640,21 @@ function selectLesson(id:LessonId,target?:string,lang:Language=language,source?:
 
 }
 el('return-mission').onclick=()=>{const required=access().required;if(required)selectLesson(required);};
+// Transfer only bounded wheel settings after the initial profile is resolved.
+function openHomePair(){
+  if(lesson!=='wheel-gate-right'||entry.get('lab')!==lesson||entry.get('lang')!==language)return;
+  const args=[entry.get('left'),entry.get('right')];
+  if(!args.every(s=>s!==null&&/^-?\d{1,3}$/.test(s)&&Math.abs(Number(s))<=100))return;
+  const [left,right]=args.map(Number);
+  if(code.value===getLesson(lesson).starters[language]){
+    code.value=gatePrograms(left,right)[language];wheelTest.open(lesson,language);saveDraft();
+  }else wheelTest.offerHomePair(left,right);
+}
 const family=attachFamily({
-  ready:()=>{
+  ready:available=>{
     entryPending=false;
     if(!identityReady){identityReady=true;saveDraft();}
+    if(available&&!openingAccount)openHomePair();
     if(openingAccount)el('family-open').click();
   },
   running:()=>status==='loading'||status==='running',
@@ -714,7 +726,7 @@ selected=experimentFor().target;state=initialState(selected);lessonUI();language
 const saved=readLocal(draftPrefix+'.lesson') as LessonId;
 const opening=openingLesson(lessonIds.includes(saved)?saved:'L01',language);
 selectLesson(opening.id,opening.target??undefined,opening.lang);
-if(import.meta.env.VITE_HOSTED!=='1'){entryPending=false;syncLocation();}
+if(import.meta.env.VITE_HOSTED!=='1'){entryPending=false;openHomePair();syncLocation();}
 if(openingAccount){
   if(import.meta.env.VITE_HOSTED!=='1')el('family-open').click();
   const started=(event:Event)=>{if((event.target as Element)?.closest('main,[data-lesson]'))openingAccount=false;};
