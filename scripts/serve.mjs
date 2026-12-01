@@ -8,7 +8,10 @@ import { buildRuntime, origins, headers } from './build-runtime.mjs';
 const dev = process.argv.includes('--dev');
 const { app, runtime } = origins();
 const h = headers(app, runtime);
-const java = process.env.ROBOLAB_HOSTED==='1'?{handle:hostedApi({appOrigin:app}),stop:async()=>{}}:javaApi(app);
+const useLocalFamily=process.argv.includes('--local-family');
+const java = !useLocalFamily&&process.env.ROBOLAB_HOSTED==='1'?{handle:hostedApi({appOrigin:app}),stop:async()=>{}}:javaApi(app);
+const localFamily=useLocalFamily?await (await import('./local-family-preview.mjs')).localFamilyPreview(app):undefined;
+const handleApi=async(req,res)=>await localFamily?.(req,res)||await java.handle(req,res);
 let appRoot=process.env.APP_DIST||'dist', runtimeRoot=process.env.RUNTIME_DIST||'runtime-dist', previewRoot;
 if (dev) {
   await (await import('node:fs/promises')).mkdir('dist', { recursive: true });
@@ -55,10 +58,10 @@ try {
   if (dev) {
     const { createServer } = await import('vite');
     const vite = await createServer({ server: { host: '127.0.0.1', port: Number(new URL(app).port), strictPort: true } });
-    vite.middlewares.use((req,res,next)=>{ void java.handle(req,res).then(handled=>{if(!handled) next();}); });
+    vite.middlewares.use((req,res,next)=>{ void handleApi(req,res).then(handled=>{if(!handled) next();}); });
     await vite.listen(); servers.push(()=>vite.close());
   } else {
-    const server = http.createServer((req, res) => { void java.handle(req,res).then(handled=>{if(!handled) void serve(appRoot,req,res,false);}); });
+    const server = http.createServer((req, res) => { void handleApi(req,res).then(handled=>{if(!handled) void serve(appRoot,req,res,false);}); });
     await listen(server, Number(new URL(app).port)); servers.push(()=>new Promise(resolve=>server.close(resolve)));
   }
   const workerServer = http.createServer((req, res) => { void serve(runtimeRoot, req, res, true); });

@@ -1,12 +1,13 @@
 import './labs.css';
-import {activeProfile,brand,placeUrl,prefixFor,readPlace} from './lab-navigation.ts';
+import {labHeader,attachLabAccount} from './lab-account.ts';
+import {placeUrl,prefixFor,readPlace} from './lab-navigation.ts';
 import {starterPreview,playerName,MAX_SAMPLES,type Sample} from './circuit-model.ts';
 import {boardView} from './board-view.ts';
 import {bindSwitches} from './switch-input.ts';
 import {command,tick,initialState,reached,targets} from './model.ts';
 document.title='RoboLab · Choose a lab';
 document.querySelector('#app')!.innerHTML=`
-<header class="lab-header">${brand}<a href="/?lab=robot&account=1">Family &amp; progress ↗</a></header>
+${labHeader()}
 <main class="lab-page home-page"><div class="home-intro"><h1>What do you want<br> to <em>make?</em></h1><div><p>Try a machine. Then open its code and make it work your way.</p><a id="continue" class="continue" hidden></a></div></div>
 <nav class="mobile-labs" aria-label="Jump to a lab"><a href="#robot-card">Robot Missions</a><a href="#walking-card">Walking Lab</a><a href="#circuit-card">Circuit Lab</a></nav><div class="lab-cards">
 <article class="lab-card" id="robot-card"><div class="card-scene rescue" id="station-mini"></div>
@@ -50,8 +51,17 @@ document.querySelector<HTMLButtonElement>('#aim')!.onclick=()=>{
   scene?.update(state,targets.beacon,found);
   document.querySelector('#aim-state')!.textContent=found?'60° · Crew lit!':Math.round(state.angle)+'° / 60°';
 };
-async function showContinue(){
-  const a=document.querySelector<HTMLAnchorElement>('#continue')!;a.hidden=true;
-  try{const profile=await activeProfile();const place=readPlace(prefixFor(profile));if(place||profile){a.href=place?placeUrl(place):'/?lab=robot';a.textContent='Continue '+(place?.lab==='circuit'?'Circuit Lab':'Robot Missions')+' →';a.hidden=false;}}catch{}
+
+let homeProfile:string|null|undefined;
+function showContinue(profile:string|null){
+  homeProfile=profile;
+  const link=document.querySelector<HTMLAnchorElement>('#continue')!;
+  const place=readPlace(prefixFor(profile));
+  link.hidden=!place&&!profile;
+  link.href=place?placeUrl(place):'/?lab=robot';
+  link.textContent='Continue '+(place?.lab==='circuit'?'Circuit Lab':'Robot Missions')+' →';
 }
-void showContinue();window.addEventListener('pageshow',showContinue);window.addEventListener('focus',showContinue);
+attachLabAccount(showContinue);
+window.addEventListener('storage',e=>{
+  if(homeProfile!==undefined&&e.key===prefixFor(homeProfile)+'.place')showContinue(homeProfile);
+});

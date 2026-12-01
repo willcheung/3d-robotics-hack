@@ -30,7 +30,7 @@ export function bindSwitches(root:HTMLElement, onSample:(sample:Sample)=>void, i
   function click(e:MouseEvent){const button=pad(e.target);if(button&&e.detail===0)tap(Number(button.dataset.switch));}
   function key(e:KeyboardEvent) {
     if(e.type==='keyup' && held.has(e.code)){transition(held.get(e.code)!,false,e.code);return;}
-    if(e.altKey||e.metaKey||e.ctrlKey||(e.target as HTMLElement)?.closest('textarea,input,select,[contenteditable]'))return;
+    if(document.querySelector('dialog[open]')||e.altKey||e.metaKey||e.ctrlKey||(e.target as HTMLElement)?.closest('textarea,input,select,[contenteditable]'))return;
     const button=pad(e.target);
     const bit=e.code==='KeyB'?1:e.code==='KeyR'?2:button instanceof SVGElement && ['Enter','Space'].includes(e.code)?Number(button.dataset.switch):0;
     if(!bit||!root.querySelector('[data-switch="'+bit+'"]'))return;

@@ -33,15 +33,4 @@ export function remember(prefix:string,place:Place) {
   saveLocal(prefix+'.place',JSON.stringify(place));
   if(place.lab==='robot')saveLocal(prefix+'.language',place.lang);
 }
-// Local review runs without a provider. Hosted visitors resolve their identity
-// with the existing session before any private on-device draft is displayed.
-export async function activeProfile():Promise<string|null> {
-  if (import.meta.env.VITE_HOSTED !== '1') return null;
-  const response = await fetch('/api/family',{credentials:'same-origin',cache:'no-store'});
-  if (response.status === 401 || response.status === 404) return null;
-  if (!response.ok) throw Error('Your saved work could not be opened. Reload to reconnect.');
-  const data = await response.json();
-  if (typeof data.profile?.id !== 'string') throw Error('Reload to reconnect to your saved work.');
-  return data.profile.id;
-}
 export const brand = '<a class="lab-brand" href="/" aria-label="RoboLab home"><img src="/favicon.svg" alt="">Robo<span>Lab</span></a>';

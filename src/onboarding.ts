@@ -18,6 +18,7 @@ export function attachOnboarding(o:Options){
  let studentLink:string|null=read('robolab-student-link');
  function readLink(){const match=location.hash.match(/^#student-login=([A-Za-z0-9_-]{32})$/);if(match){studentLink=match[1];keep('robolab-student-link',studentLink);history.replaceState(null,'',location.pathname+location.search);}}
  readLink();
+ const localInbox=import.meta.env.VITE_LOCAL_FAMILY_PREVIEW==='1';
  const field=<T extends HTMLElement=HTMLElement>(host:HTMLElement,selector:string)=>host.querySelector<T>(selector)!;
  async function act(button:HTMLButtonElement,run:()=>Promise<void>){if(busy)return;busy=true;button.disabled=true;try{await run();}catch(e){o.say((e as Error).message);}finally{busy=false;button.disabled=false;}}
  function clearAuth(){challenge=null;families=null;keep('robolab-email-challenge',null);}
@@ -42,6 +43,7 @@ export function attachOnboarding(o:Options){
   }
   if(challenge?.expiresAt){
    panel.innerHTML=`<h3>Check your email</h3><p>Enter the six-digit sign-in code sent to <strong>${esc(challenge.email)}</strong>. Check spam if needed. It expires after 10 minutes.</p><form id="parent-verify"><label>Six-digit sign-in code<input id="email-code" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" required></label><button class="primary">Continue</button></form><div class="code-actions"><button id="email-resend">Resend code</button><button id="email-change">Change email / start again</button></div><p id="email-countdown" role="status"></p>`;
+   if(localInbox)panel.insertAdjacentHTML('afterbegin','<p>Open <code>work/preview-inbox/signin.txt</code> in the review folder for your local sign-in code.</p>');
    field<HTMLFormElement>(panel,'form').onsubmit=e=>{e.preventDefault();const code=field<HTMLInputElement>(panel,'#email-code').value.trim();void act(field(panel,'form button'),async()=>{const r=await o.request('/authverify',{key:challenge!.key,code});families=r.families;if(families!.length===1)await finish({key:challenge!.key,familyId:families![0].id});else{o.render();o.say('Email verified.');}});};
    const countdown=()=>{if(!challenge)return;const seconds=Math.max(0,Math.ceil(((challenge.resendAt??0)-Date.now())/1000));field<HTMLButtonElement>(panel,'#email-resend').disabled=busy||seconds>0;field(panel,'#email-countdown').textContent=challenge.expiresAt!<=Date.now()?'Code expired. Choose Start again to get a new code.':seconds?`Resend available in ${seconds}s.`:'You can resend if needed.';};countdown();timer=setInterval(countdown,1000);
    field<HTMLButtonElement>(panel,'#email-resend').onclick=e=>void act(e.currentTarget as HTMLButtonElement,async()=>{const r=await o.request('/authstart',{...challenge,resend:true});challenge={...challenge!,...r,expiresAt:Date.now()+r.expiresAt-r.serverNow,resendAt:Date.now()+r.resendAt-r.serverNow};keep('robolab-email-challenge',challenge);o.render();o.say('Sign-in code resent. Its original expiry still applies.');});
@@ -49,7 +51,12 @@ export function attachOnboarding(o:Options){
    queueMicrotask(()=>panel.isConnected&&field<HTMLInputElement>(panel,'#email-code').focus());return;
   }
   panel.innerHTML='<h3>Parent sign in or sign up</h3><p>Use your email to create a family account or return to an existing one.</p><form id="parent-signin"><label>Parent email<input id="parent-signin-email" type="email" autocomplete="email" maxlength="254" required placeholder="you@example.com"></label><button class="primary">Continue with email</button></form><p>We’ll email a short sign-in code. Students use their own login cards.</p>';
-  field<HTMLInputElement>(panel,'#parent-signin-email').value=challenge?.email??'';
+  const emailField=field<HTMLInputElement>(panel,'#parent-signin-email');
+  if(localInbox){
+   emailField.placeholder='parent@example.test';emailField.pattern='.+@.+[.]test';emailField.title='Use a local address ending in .test';
+   panel.lastElementChild!.textContent='Use parent@example.test in this local preview. Your sign-in code will appear in the review folder on this Mac.';
+  }
+  emailField.value=challenge?.email??'';
   field<HTMLFormElement>(panel,'form').onsubmit=e=>{e.preventDefault();void act(field(panel,'form button'),async()=>{const email=field<HTMLInputElement>(panel,'#parent-signin-email').value.trim();if(!challenge||challenge.email!==email)challenge={key:key(),email};keep('robolab-email-challenge',challenge);const r=await o.request('/authstart',challenge);challenge={...challenge!,...r,expiresAt:Date.now()+r.expiresAt-r.serverNow,resendAt:Date.now()+r.resendAt-r.serverNow};keep('robolab-email-challenge',challenge);o.render();o.say('Sign-in email sent.');});};
  }
  function link(host:HTMLElement,family:OnboardingFamily|null){

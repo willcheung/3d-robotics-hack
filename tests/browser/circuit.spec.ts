@@ -92,7 +92,7 @@ test('shared device continues each profile’s own lab and preserves locked cour
   let owner='review-a';await page.route('**/api/family',route=>route.fulfill({json:{profile:{id:owner,name:'Review pilot',role:'student'},completed:[],drafts:{},students:[],history:[]}}));
   await page.goto('/?lab=circuit&exercise=wire&lang=java');await page.locator('#rule').fill('// private circuit');
   await page.goto('/');await expect(page.locator('#continue')).toHaveText(/Circuit Lab/);
-  await page.getByRole('link',{name:/Family & progress/}).click();await expect(page.locator('#family-dialog')).toBeVisible();
+  await page.getByRole('button',{name:'My progress'}).click();await expect(page.locator('#family-dialog')).toBeVisible();
   await page.getByRole('button',{name:'Close family progress'}).click();await page.getByRole('link',{name:'RoboLab home'}).click();await expect(page.locator('#continue')).toHaveText(/Circuit Lab/);
   owner='review-b';await page.reload();await expect(page.locator('#continue')).toHaveText(/Robot Missions/);
   await page.goto('/?lab=robot&exercise=L02');await expect(page.locator('#preview-title')).toBeVisible();await expect(page.locator('#run')).toBeDisabled();

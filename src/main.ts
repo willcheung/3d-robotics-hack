@@ -3,6 +3,7 @@ import {remember,langOf,readLocal,placeUrl} from './lab-navigation.ts';
 const entry = new URLSearchParams(location.search);
 let entryPending = true;
 let openingAccount = entry.get('account')==='1';
+let loadingBackgroundProfile=false;
 let identityReady = import.meta.env.VITE_HOSTED !== '1';
 function syncLocation(){
   if(entryPending)return;
@@ -222,7 +223,7 @@ function saveDraft() {
   el('line-numbers').textContent = code.value.split('\n').map((_, i) => i + 1).join('\n');
   if(locked()){el('draft-status').textContent='Preview · your saved draft is unchanged';return;}
   const place={lab:'robot',exercise:lesson,lang:language,target:selected} as const;
-  if(identityReady && !openingAccount)remember(draftPrefix,place);
+  if(identityReady && !openingAccount && !loadingBackgroundProfile)remember(draftPrefix,place);
   syncLocation();
   drafts[language]=code.value;
   const experiment=experimentFor();experiment.source=code.value;experiment.target=selected;
@@ -423,7 +424,8 @@ const family=attachFamily({
   targetFor:(lang,id=lesson)=>id===lesson&&lang===language?selected:experimentFor(lang,id).target,
   stop:()=>runner?.stop(),
   load:(lang,source,id=lesson,target)=>{if(access(id).required)return;const experiment=experimentFor(lang,id);if(!experiment.previous)experiment.previous={source:lessonDrafts[id][lang],target:experiment.target};selectLesson(id,target,lang,source);saveDraft();renderCoach();},
-  profile:(id,cloud,completed)=>{
+  profile:(id,cloud,completed,passive)=>{
+    loadingBackgroundProfile=passive;
     saveDraft();reset();completedLocations.clear();checked=id?completed:[];signedIn=!!id;
     identityReady=true;
     draftPrefix=id?`robolab.profile.${id}`:'robolab.s01';
@@ -442,6 +444,7 @@ const family=attachFamily({
     const opening=openingLesson(savedLesson,langOf(readLocal(draftPrefix+'.language')));
     entryPending=false;language=opening.lang;lesson=opening.id;starters=getLesson(lesson).starters;drafts=lessonDrafts[lesson];locationOrder=lessonTargets[lesson];selected=opening.target&&locationOrder.includes(opening.target)?opening.target:experimentFor().target;state=initialState(selected);lessonUI();
     code.value=drafts[language];languageUI();saveDraft();showState();
+    loadingBackgroundProfile=false;
   },
 });
 draftChanged=family.draftChanged;
@@ -463,3 +466,5 @@ if(openingAccount){
   document.addEventListener('input',started,true);
 }
 window.addEventListener('pagehide',()=>runner?.stop());
+
+if(entry.get('curriculum')==='1')el('curriculum-open').click();

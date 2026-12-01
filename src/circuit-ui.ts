@@ -1,10 +1,11 @@
 import './labs.css';
+import {labHeader,attachLabAccount} from './lab-account.ts';
 import {attachEditor} from './editor.ts';
 import {Runner} from './runner.ts';
 import {boardView,parts} from './board-view.ts';
 import {bindSwitches} from './switch-input.ts';
 import {starter,program} from './circuit-program.ts';
-import {activeProfile,brand,experiments,langOf,prefixFor,readLocal,remember,saveLocal} from './lab-navigation.ts';
+import {experiments,langOf,prefixFor,readLocal,remember,saveLocal} from './lab-navigation.ts';
 import {CircuitReplay,MAX_SAMPLES,demoRound,describe,explainReplay,levelName,pinLevel,playerName,starterPreview,type ExperimentId,type Sample,type Observation,type Wire} from './circuit-model.ts';
 
 const titles={light:'One button, one light',wire:'Find the pin mismatch',buzzer:'Game-show buzzer'};
@@ -15,15 +16,20 @@ const ex=experiments.includes(raw)?raw:'light';
 const game=ex==='buzzer';
 const isTape=(v:unknown):v is Sample[]=>Array.isArray(v)&&v.length<=MAX_SAMPLES&&v.every(x=>[0,1,2,3,'reset'].includes(x));
 type Saved={source?:string; previous?:string; wire?:Wire; tape?:Sample[]};
-async function openLab(){
-  const profile=await activeProfile(),prefix=prefixFor(profile),lang=langOf(params.get('lang')??readLocal(prefix+'.circuit.language'));
-  document.documentElement.dataset.profile=profile??'';
+q('app').innerHTML=labHeader(true)+'<div id="circuit-workspace"></div>';
+let firstVisit=true;
+let leaveWorkspace:(()=>void)|undefined;
+function openLab(profile:string|null,passive:boolean){
+  leaveWorkspace?.();
+  const prefix=prefixFor(profile);
+  const lang=langOf((firstVisit?params.get('lang'):null)??readLocal(prefix+'.circuit.language'));
   const key=prefix+'.circuit.'+ex+'.'+lang;
   let saved:Saved={};
   try {saved=JSON.parse(readLocal(key)||'{}')||{};}catch{}
   let wire:Wire=ex==='wire'&&saved.wire===3?3:2;
   let tape:Sample[]=isTape(saved.tape)?[...saved.tape]:game?[...demoRound]:[];
-  const arrival=params.get('tape');
+  const arrival=firstVisit?params.get('tape'):null;
+  firstVisit=false;
   if(game && arrival && /^[0123]{1,48}$/.test(arrival)) tape=Array.from(arrival,Number) as Sample[];
   let previous=typeof saved.previous==='string'?saved.previous:undefined;
   let runner:Runner|undefined, running=false, auto=false, revision=0, runNumber=0;
@@ -36,8 +42,7 @@ async function openLab(){
   const intro=ex==='light'?'Hold Blue to light the lamp. Before you let go, predict what D8 will do.'
     :ex==='wire'?'Press Blue, then move its signal wire to D3. Which pin changes now? Repair the rule so the lamp follows the button again.'
     :'Give the point to the first player. Press Blue, release it, then press Red. Edit the rule so the winner keeps the light.';
-  q('app').innerHTML=`<header class="lab-header">${brand}<a href="/">← Switch lab</a></header>
-  <main class="lab-page circuit-page"><div class="bench-heading"><div><p class="section-name">Circuit Lab</p><h1>${titles[ex]}</h1></div>
+  q('circuit-workspace').innerHTML=`<main class="lab-page circuit-page"><div class="bench-heading"><div><p class="section-name">Circuit Lab</p><h1>${titles[ex]}</h1></div>
   <nav class="experiment-tabs" aria-label="Experiments">${experiments.map((id,i)=>`<a href="${url(id)}" ${id===ex?'aria-current="page"':''}>${['A · One light','B · Move a wire','C · Buzzer'][i]}</a>`).join('')}</nav></div>
   <p class="bench-task">${intro}</p><div class="bench-grid"><section class="board-panel">
   <div class="panel-title"><h2>Workbench</h2><span>Simulated Uno R3</span></div><div id="sample-nav" class="sample-nav" hidden><strong id="sample-label" tabindex="-1"></strong><div><button id="previous-sample" aria-label="Previous event">←</button><button id="next-sample" aria-label="Next event">→</button><button id="live-board">Live board</button></div></div><div class="board-stage" id="board"></div>
@@ -125,6 +130,7 @@ async function openLab(){
   q('next-sample').onclick=()=>inspect((inspected??0)+1);
   q('live-board').onclick=()=>{inspected=null;render();q('app').querySelector<HTMLButtonElement>('.pad-row .blue')!.focus({preventScroll:true});};
   function changed(){
+    if(passive){remember(prefix,{lab:'circuit',exercise:ex,lang});passive=false;}
     inspected=null;
     revision++;actual=undefined;errorLine=null;q('find-error').hidden=true;save();render();
     clearTimeout(timer);if(auto&&!running&&tape.length)timer=setTimeout(run,220);
@@ -134,7 +140,7 @@ async function openLab(){
     tape.push(sample);changed();
   }
   drawBoard();
-  const switches=bindSwitches(q('app'),record,lastLevel());
+  const switches=bindSwitches(q('circuit-workspace'),record,lastLevel());
   function stop() {auto=false;clearTimeout(timer);runner?.stop();}
   function run() {
     switches.flush();clearTimeout(timer);if(running||!tape.length)return;
@@ -186,11 +192,14 @@ async function openLab(){
     q('new-round').onclick=()=>{switches.release();if(tape.length>=MAX_SAMPLES)tape=[];record('reset');};
     q('reverse').onclick=()=>{switches.release();tape=tape.map(v=>v===1?2:v===2?1:v);changed();};
   }
-  window.addEventListener('pagehide',()=>{stop();switches.dispose();});
-  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
-  if(import.meta.env.VITE_HOSTED==='1')window.addEventListener('focus',()=>{void activeProfile().then(current=>{if(current!==profile)location.reload();}).catch(()=>location.reload());});
-  saveLocal(prefix+'.circuit.language',lang);remember(prefix,{lab:'circuit',exercise:ex,lang});
+  leaveWorkspace=()=>{runNumber++;stop();switches.dispose();};
+  saveLocal(prefix+'.circuit.language',lang);
+  if(!passive)remember(prefix,{lab:'circuit',exercise:ex,lang});
   save();render();
   if(arrival && code.value!==example)q('run-status').textContent='Your saved rule is ready. Run it on the homepage presses.';
 }
-void openLab().catch(error=>{q('app').textContent=String(error);});
+window.addEventListener('pagehide',()=>leaveWorkspace?.());
+attachLabAccount(openLab,()=>{
+  q('circuit-workspace').innerHTML='<p class="lab-page" role="status">Your saved work could not be opened. <button id="retry-workspace">Reconnect</button></p>';
+  q('retry-workspace').onclick=()=>location.reload();
+});

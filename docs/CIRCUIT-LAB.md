@@ -22,14 +22,16 @@ The physical switch level is temporary. The winner is stored between samples. A 
 
 ## Local run
 
+Sign in from the header on the homepage, in Circuit Lab or in Robot Missions. Parent email and student codes use the same account on each screen. Closing the account dialog returns to the current activity. For this local preview, use **parent@example.test** and read the verification code in **work/preview-inbox/signin.txt** in the review folder. Local families last until the preview process stops. The hosted site uses its normal email service.
+
 Keep the local Docker-compatible engine available for Java. Run these commands from the review worktree.
 
 ```sh
 export APP_ORIGIN=http://127.0.0.1:4393
 export VITE_RUNTIME_ORIGIN=http://127.0.0.1:4394
 export DOCKER_HOST="unix://$HOME/.colima/robolab/docker.sock"
-npm run build
-npm run preview
+VITE_HOSTED=1 VITE_LOCAL_FAMILY_PREVIEW=1 npm run build
+npm run preview -- --local-family
 ```
 
 The [homepage](http://127.0.0.1:4393/), [one-light exercise](http://127.0.0.1:4393/?lab=circuit&exercise=light), [moved-wire exercise](http://127.0.0.1:4393/?lab=circuit&exercise=wire) and [buzzer](http://127.0.0.1:4393/?lab=circuit&exercise=buzzer) all accept guest practice. Walking Lab’s image previews its separate review branch. This review candidate starts from accepted main.
