@@ -14,7 +14,7 @@ type Language='python'|'java';
 type Draft={source:string;revision:number;target?:string};
 type Attempt={id:string;source:string;language:Language;target:string;outcome:string;seconds:number|null;error?:string;verified?:boolean;at?:string;values?:Partial<RunValues>;output?:string;owner?:string|null};
 type Family=Omit<OnboardingFamily,'students'> & {recoveryEmail?:string|null;profile:{id:string;name:string;role:string};drafts:Partial<Record<string,Draft>>;history:Attempt[];students:{id:string;name:string;completed:string[];experiments:number;lastActivity?:string|null;missionCompleted?:Record<string,string>;recent?:{target:string;outcome:string;verified:boolean;at:string}[]}[];completed:string[];arena?:ArenaSummary;checkRevision?:number;participants?:ArenaParticipant[]};
-type Hooks={draft:()=>{source:string;language:Language;target:string;lesson:LessonId};lesson:()=>LessonId;openLesson:(lesson:LessonId,target?:string)=>void;draftFor:(language:Language,lesson?:LessonId)=>string;targetFor:(language:Language,lesson?:LessonId)=>string;load:(language:Language,source:string,lesson?:LessonId,target?:string)=>void;profile:(id:string|null,drafts:Family['drafts'],completed:string[])=>void;progress:(completed:string[],signedIn:boolean,pending?:string[])=>void;running:()=>boolean;checking:(active:boolean)=>void;canEdit:(lesson?:LessonId)=>boolean;stop:()=>void};
+type Hooks={draft:()=>{source:string;language:Language;target:string;lesson:LessonId};lesson:()=>LessonId;openLesson:(lesson:LessonId,target?:string)=>void;draftFor:(language:Language,lesson?:LessonId)=>string;targetFor:(language:Language,lesson?:LessonId)=>string;load:(language:Language,source:string,lesson?:LessonId,target?:string)=>void;profile:(id:string|null,drafts:Family['drafts'],completed:string[],restoringSession?:boolean)=>void;progress:(completed:string[],signedIn:boolean,pending?:string[])=>void;running:()=>boolean;checking:(active:boolean)=>void;canEdit:(lesson?:LessonId)=>boolean;stop:()=>void};
 const hosted=import.meta.env.VITE_HOSTED==='1';
 const escape=(v:string)=>v.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 export function attachFamily(hooks:Hooks){
@@ -95,13 +95,13 @@ export function attachFamily(hooks:Hooks){
   await stopCheck();hooks.stop();if(family)await saves.flush().catch(()=>{});
   await request('/login',{code});await refresh(true);say('Signed in. Your saved code and progress are ready.');
  }});
- async function refresh(switchProfile=false){
+ async function refresh(switchProfile=false,restoringSession=false){
   const before=identity,version=++refreshVersion;const next:Family=await request('',undefined,undefined,!switchProfile);if(before!==identity||version!==refreshVersion)return;
   const changed=family?.profile.id!==next.profile.id;
   if(family&&!changed&&!switchProfile)next.drafts=family.drafts;
   family=next;
   if(switchProfile||changed){
-   identity++;switching=true;clearPrivateViews();pending=readList(`robolab.profile.${next.profile.id}.pending`).filter(a=>a.owner===next.profile.id);localHistory=readList(`robolab.profile.${next.profile.id}.history`);hooks.profile(next.profile.id,next.drafts,next.completed);switching=false;
+   identity++;switching=true;clearPrivateViews();pending=readList(`robolab.profile.${next.profile.id}.pending`).filter(a=>a.owner===next.profile.id);localHistory=readList(`robolab.profile.${next.profile.id}.history`);hooks.profile(next.profile.id,next.drafts,next.completed,restoringSession);switching=false;
    const local=lessonIds.flatMap(lesson=>(['python','java'] as const).map(language=>({lesson,language,source:hooks.draftFor(language,lesson),target:hooks.targetFor(language,lesson)})));
    saves.profile(next.profile.id,next.drafts,local.filter(d=>next.drafts[draftKey(d.lesson,d.language)]||readDraftBase(next.profile.id,draftKey(d.lesson,d.language))||d.source!==getLesson(d.lesson).starters[d.language]||d.target!==lessonTargets[d.lesson][0]));attemptRetries=0;
   }
@@ -280,6 +280,6 @@ export function attachFamily(hooks:Hooks){
  window.addEventListener('online',onReturn);window.addEventListener('focus',onReturn);
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&family)void saves.flush().catch(()=>{});});
  window.addEventListener('hashchange',()=>{readRecoveryLink();onboarding.readLink();if(retiredRecoveryLink||onboarding.hasLink()){render();if(!dialog('family-dialog').open)dialog('family-dialog').showModal();}});
- if(hosted)void refresh().catch(()=>{render();}).finally(()=>{if((retiredRecoveryLink||onboarding.hasLink())&&!dialog('family-dialog').open)dialog('family-dialog').showModal();});else render();
+ if(hosted)void refresh(false,true).catch(()=>{render();}).finally(()=>{if((retiredRecoveryLink||onboarding.hasLink())&&!dialog('family-dialog').open)dialog('family-dialog').showModal();});else render();
  return {record,draftChanged,profileId:()=>family?.profile.id??null,isChecking:()=>checking};
 }

@@ -20,3 +20,18 @@ for(const language of ['python','java'] as const)test('wheel checks save deliver
     expect(state.arena.points).toBe(0);expect(state.arena.checked).toBe(0);
   }
 });
+
+test('a signed-in gate link loads the requested lab and that profile’s wheel speeds',async({page})=>{
+  await parentEmail(page,'wheel-link@example.test',true);
+  await page.getByRole('button',{name:'Close family progress'}).click();
+  await page.locator('#labs-level').selectOption('wheel-gate-left');
+  const source=getLesson('wheel-gate-left').starters.python.replace('60, 60','43, 71');
+  await page.locator('#code').fill(source);
+  await page.locator('#labs-level').selectOption('wheel-corner');
+  await page.goto('/?lab=wheel-gate-left');
+  await expect(page.locator('html')).toHaveAttribute('data-profile',/.+/);
+  await expect(page.locator('#labs-level')).toHaveValue('wheel-gate-left');
+  await expect(page.locator('#code')).toHaveValue(source);
+  await expect(page.locator('#gate-left')).toHaveValue('43');
+  await expect(page.locator('#gate-right')).toHaveValue('71');
+});

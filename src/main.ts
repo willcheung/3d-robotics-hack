@@ -23,6 +23,7 @@ import {readExperiment, type Experiment} from './experiment.ts';
 import {renderTeaching, patrolFailure} from './teaching.ts';
 import {explainSuccess} from './run-explanation.ts';
 type Language = 'python' | 'java';
+const launchLab=new URLSearchParams(location.search).get('lab');
 let lesson: LessonId = 'L01';
 let checked:readonly string[] = [];
 let signedIn = false, checkActive = false;
@@ -606,16 +607,19 @@ function lessonUI(){
   el('motor-label').innerHTML='<strong>1 · MOTOR</strong><span>Base turns left / right</span><code>motor(power)</code>'+(sensor?'<small id="direction-sensor-label">SENSOR · angle()<br>Reads base direction</small>':'');
   renderCoach();
 }
-function selectLesson(id:LessonId,target?:string,lang:Language=language,source?:string){
-  if(source!==undefined&&access(id).required)return;
-  saveDraft();reset();language=lang;lesson=id;starters=getLesson(id).starters;drafts=lessonDrafts[id];locationOrder=lessonTargets[id];selected=target&&locationOrder.includes(target)?target:experimentFor().target;state=initialState(selected);code.value=source??drafts[language];code.scrollTop=0;code.scrollLeft=0;
-  lessonUI();languageUI();saveDraft();showState();
+function showLessonLocation(){
   const url=new URL(location.href);
-  if(isWheelLevel(id)||isWalkingLevel(id))url.searchParams.set('lab',id);
+  if(isWheelLevel(lesson)||isWalkingLevel(lesson))url.searchParams.set('lab',lesson);
   else url.searchParams.delete('lab');
   history.replaceState(null,'',url);
   try{localStorage.setItem(`${draftPrefix}.lesson`,lesson);}catch{}
   feedback(locked()?'Read-only preview':isGateLevel(lesson)?'Ready in the yard':isWheelLevel(lesson)?'Ready at the dock':'Your draft and challenge are ready.',locked()?access().message:isGateLevel(lesson)?'Try the wheel speeds, then put your pair in code.':isWheelLevel(lesson)?'Press Run code to try this route.':'');
+}
+function selectLesson(id:LessonId,target?:string,lang:Language=language,source?:string){
+  if(source!==undefined&&access(id).required)return;
+  saveDraft();reset();language=lang;lesson=id;starters=getLesson(id).starters;drafts=lessonDrafts[id];locationOrder=lessonTargets[id];selected=target&&locationOrder.includes(target)?target:experimentFor().target;state=initialState(selected);code.value=source??drafts[language];code.scrollTop=0;code.scrollLeft=0;
+  lessonUI();languageUI();saveDraft();showState();
+  showLessonLocation();
   if(locked())el('preview-title').focus({preventScroll:true});
   if(state.walking){diagnostics.clear();diagnostics.add(state.walking,null);if(id==='walk-turn')el('find-edit').click();}
 
@@ -633,7 +637,7 @@ const family=attachFamily({
   targetFor:(lang,id=lesson)=>id===lesson&&lang===language?selected:experimentFor(lang,id).target,
   stop:()=>runner?.stop(),
   load:(lang,source,id=lesson,target)=>{if(access(id).required)return;const experiment=experimentFor(lang,id);if(!experiment.previous)experiment.previous={source:lessonDrafts[id][lang],target:experiment.target};selectLesson(id,target,lang,source);saveDraft();renderCoach();},
-  profile:(id,cloud,completed)=>{
+  profile:(id,cloud,completed,restoringSession)=>{
     saveDraft();reset();completedLocations.clear();checked=id?completed:[];signedIn=!!id;
     draftPrefix=id?`robolab.profile.${id}`:'robolab.s01';
     for(const id of lessonIds)for(const lang of ['python','java'] as const){
@@ -648,8 +652,9 @@ const family=attachFamily({
     }
     let savedLesson:LessonId='L01';try{const saved=localStorage.getItem(`${draftPrefix}.lesson`) as LessonId;if(lessonIds.includes(saved))savedLesson=saved;}catch{}
     // Change identity before loading; never save the outgoing draft under the incoming profile.
-    lesson=savedLesson;starters=getLesson(lesson).starters;drafts=lessonDrafts[lesson];locationOrder=lessonTargets[lesson];selected=experimentFor().target;state=initialState(selected);lessonUI();
-    code.value=drafts[language];languageUI();saveDraft();showState();if(lesson==='walk-turn')el('find-edit').click();
+    const keepLaunch=restoringSession&&launchLab===lesson&&(isWheelLevel(lesson)||isWalkingLevel(lesson));
+    lesson=keepLaunch?lesson:savedLesson;starters=getLesson(lesson).starters;drafts=lessonDrafts[lesson];locationOrder=lessonTargets[lesson];selected=experimentFor().target;state=initialState(selected);
+    code.value=drafts[language];lessonUI();languageUI();saveDraft();showState();showLessonLocation();if(lesson==='walk-turn')el('find-edit').click();
   },
 });
 draftChanged=family.draftChanged;
@@ -684,7 +689,7 @@ if(import.meta.env.VITE_HOSTED==='1') {
 selected=experimentFor().target;state=initialState(selected);lessonUI();languageUI();saveDraft();showState();
 
 try{
-  const requested=new URLSearchParams(location.search).get('lab');
+  const requested=launchLab;
   const saved=localStorage.getItem(`${draftPrefix}.lesson`) as LessonId;
   if(requested&&(isWalkingLevel(requested)||isWheelLevel(requested)))selectLesson(requested);
   else if(lessonIds.includes(saved))selectLesson(saved);
