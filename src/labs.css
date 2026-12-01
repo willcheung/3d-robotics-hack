@@ -608,6 +608,38 @@ kbd {
   margin: .25rem 0 0;
 }
 
+#find-error { margin: .5rem 1.15rem 0; }
+
+.sample-nav {
+  padding: .55rem 1.1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .5rem;
+  background: #e5efd5;
+  font-size: .86rem;
+}
+.sample-nav div { display: flex; gap: .3rem; }
+.sample-nav button { min-width: 36px; min-height: 36px; }
+.sample-event {
+  background: transparent;
+  border: 0;
+  padding: .25rem .3rem;
+  min-height: 32px;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: #94a698;
+  text-underline-offset: 3px;
+}
+.selected-sample { background: #edf4df; }
+.table-scroll caption {
+  padding: 0 1.15rem .55rem;
+  text-align: left;
+  color: var(--muted);
+  font-size: .8rem;
+}
+
 .table-scroll {
   overflow: auto;
   max-height: 280px;

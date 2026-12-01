@@ -16,7 +16,10 @@ test('guest aims the original station and carries exact buzzer events from the h
   await shoot(page,'homepage');
   await page.locator('#open-circuit').click();await expect(row(page)).toHaveCount(4);expect(await tape(page)).toEqual(['Blue pressed','Blue released','Red pressed','Red released']);
   await run(page);expect(await cell(page,3).allTextContents()).toEqual(['Blue','Blue','Red','Red']);
-  await shoot(page,'circuit');
+  await row(page).nth(1).getByRole('button').click();await expect(page.locator('#sample-label')).toHaveText('Event 2 of 4 · Blue released');
+  await expect(page.locator('#live-state')).toContainText('Winner Blue');await expect(page.locator('#board')).toHaveAttribute('data-lit','Blue');
+  await page.locator('#next-sample').click();await expect(page.locator('#sample-label')).toHaveText('Event 3 of 4 · Red pressed');await expect(page.locator('#board')).toHaveAttribute('data-lit','Red');
+  await page.evaluate(()=>scrollTo(0,0));await shoot(page,'circuit');await page.locator('#live-board').click();await expect(page.locator('#sample-nav')).toBeHidden();
   await page.getByRole('link',{name:'Start with one button'}).click();await expect(page).toHaveTitle(/One button/);
 });
 for(const lang of ['python','java'] as const){
@@ -32,8 +35,10 @@ for(const lang of ['python','java'] as const){
     expect(await cell(page,2).allTextContents()).toEqual(['LOW / HIGH','LOW / LOW']);
     expect(await cell(page,3).allTextContents()).toEqual(['D2 LOW','D2 LOW']);
     expect(await cell(page,4).allTextContents()).toEqual(['OFF','OFF']);const original=await tape(page);
+    await row(page).first().getByRole('button').click();await expect(page.locator('#live-state')).toContainText('D3 HIGH');await expect(page.locator('#live-state')).toContainText('Rule read D2 LOW');await expect(page.locator('#board')).toHaveAttribute('data-lit','None');
     const code=page.locator('#rule'),fixed=(await code.inputValue()).replace('read(2)','read(3)');await code.fill(fixed);await run(page);
     expect(await tape(page)).toEqual(original);expect(await cell(page,3).allTextContents()).toEqual(['D3 HIGH','D3 LOW']);expect(await cell(page,4).allTextContents()).toEqual(['ON','OFF']);
+    await row(page).first().getByRole('button').click();await expect(page.locator('#board')).toHaveAttribute('data-lit','Blue');await page.locator('#next-sample').click();await expect(page.locator('#board')).toHaveAttribute('data-lit','None');
     await page.getByRole('link',{name:'Switch lab'}).click();await page.locator('#continue').click();await expect(code).toHaveValue(fixed);await expect(page.locator('#wire')).toHaveValue('3');await expect(page.locator('#rule-lang')).toHaveValue(lang);
     await page.locator('#rule-lang').selectOption(py?'java':'python');await expect(code).toHaveValue(/read\(2\)/);await page.locator('#rule-lang').selectOption(lang);await expect(code).toHaveValue(fixed);
   });
@@ -57,6 +62,8 @@ for(const lang of ['python','java'] as const){
     const code=page.locator('#rule'),example=await code.inputValue(),events=await tape(page);
     await code.fill('return )');await page.locator('#run-replay').click();await expect(page.locator('#run-status')).toContainText('Code error',{timeout:55000});
     await expect(page.locator('#diagnostics')).toBeVisible();expect(await tape(page)).toEqual(events);
+    await page.getByRole('button',{name:'Find rule line 1'}).click();await expect(code).toBeFocused();
+    expect(await code.evaluate((el:HTMLTextAreaElement)=>el.value.slice(el.selectionStart,el.selectionEnd))).toBe('return )');
     const stuck=py?'while True:\n    pass':'while (true) {}';
     await code.fill(stuck);await page.locator('#run-replay').click();await expect(page.locator('#run-status')).toContainText('Running your rule',{timeout:55000});await page.locator('#stop-run').click();await expect(code).toHaveValue(stuck);await expect(page.locator('#run-status')).toContainText('Stopped');
     await page.reload();await expect(code).toHaveValue(stuck);await page.locator('.rule-help > summary').click();await page.locator('#restore-rule').click();await expect(code).toHaveValue(example);await run(page);
@@ -77,6 +84,7 @@ test('narrow touch controls, two touch points, parts and replay remain reachable
     await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{...await pad('blue'),id:1},{...await pad('red'),id:2}]});
     await expect(page.locator('#live-state')).toContainText('D2 HIGH   ·   D4 HIGH',{useInnerText:false});
     await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await run(page);expect(await cell(page,3).allTextContents()).toEqual(['None','None']);
+    await row(page).first().getByRole('button').tap();await expect(page.locator('#sample-label')).toHaveText('Event 1 of 2 · Blue pressed + Red pressed');await expect(page.locator('#live-state')).toContainText('Both lamps OFF');
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);await page.evaluate(()=>window.scrollTo(0,0));await shoot(page,'circuit-narrow');
   }finally{await ctx.close();}
 });

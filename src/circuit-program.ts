@@ -13,20 +13,17 @@ export function starter(experiment: ExperimentId, language: Language) {
 // memory and lamp state. The harness can request inputs and propose outputs.
 export function program(language: Language, source: string, count: number) {
   const body = source.split('\n').map(line => '    ' + line).join('\n');
-  if (language === 'python') return `from _robot_rpc import call
+  const python=language==='python';
+  const prefix = python ? `from _robot_rpc import call
 NONE, BLUE, RED, TIE = 0, 1, 2, 3
 async def read(pin):
     return await call('readPin', pin)
-async def rule(pressed, winner):
-${body}
-for _ in range(${count}):
+async def rule(pressed, winner):` : `public class Main extends Board {
+  static int rule(int pressed, int winner) throws Exception {`;
+  const suffix = python ? `for _ in range(${count}):
     result = await rule(await call('pressEdge'), await call('winnerMemory'))
     await call('driveOutput', result)
-`;
-  return `public class Main extends Board {
-  static int rule(int pressed, int winner) throws Exception {
-${body}
-  }
+` : `  }
   public static void main(String[] args) throws Exception {
     for (int event = 0; event < ${count}; event++) {
       output(rule(edge(), memory()));
@@ -34,4 +31,16 @@ ${body}
   }
 }
 ${boardJava}`;
+  const offset=prefix.split('\n').length;
+  return {
+    source:[prefix,body,suffix].join('\n'),
+    ruleLine(diagnostic:string){
+      const pattern=python?/File "student\.py", line (\d+)/g:/Main\.java:(\d+)/g;
+      for(const match of diagnostic.matchAll(pattern)){
+        const line=Number(match[1])-offset;
+        if(line>=1 && line<=source.split('\n').length)return line;
+      }
+      return null;
+    },
+  };
 }
