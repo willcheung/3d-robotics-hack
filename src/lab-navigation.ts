@@ -1,7 +1,9 @@
-import {isWheelLevel} from './wheel-model.ts';
-import {isWalkingLevel} from './walking-levels.ts';
+import {isWheelLevel,wheelNames} from './wheel-model.ts';
+import {isWalkingLevel,levelNames} from './walking-levels.ts';
 import {draftLessonIds as lessonIds,lessonTargets,type LessonId} from './model.ts';
 import type {ExperimentId, Language} from './circuit-model.ts';
+import {curriculum} from './curriculum.ts';
+export const circuitTitles={light:'One button, one light',wire:'Find the pin mismatch',buzzer:'Game-show buzzer'} as const;
 export const experiments: ExperimentId[] = ['light','wire','buzzer'];
 export type Place = {lab:'circuit'; exercise:ExperimentId; lang:Language} | {lab:'robot'; exercise:LessonId; lang:Language; target:string};
 export const prefixFor = (profile: string | null) => profile ? 'robolab.profile.' + profile : 'robolab.s01';
@@ -25,6 +27,12 @@ export function readPlace(prefix:string):Place|null {
     return {lab:'robot',exercise,lang,target};
   }
   return null;
+}
+export function placeTitle(place:Place) {
+  if(place.lab==='circuit')return circuitTitles[place.exercise];
+  if(isWheelLevel(place.exercise))return wheelNames[place.exercise];
+  if(isWalkingLevel(place.exercise))return 'Walking Lab · '+levelNames[place.exercise];
+  return curriculum.find(([id])=>id===place.exercise)?.[1]??place.exercise;
 }
 export function placeUrl(place:Place) {
   const params = new URLSearchParams({lab:place.lab,exercise:place.exercise,lang:place.lang});

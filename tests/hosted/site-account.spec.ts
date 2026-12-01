@@ -59,7 +59,7 @@ test('students switch in place on a circuit deep link and sign-out clears their 
   await page.locator('#rule-lang').selectOption('java');
   await page.locator('#rule').fill('// first student only');
   const other=await context.newPage();await other.goto('/');
-  await expect(other.locator('#continue')).toContainText('Circuit Lab');
+  await expect(other.locator('#continue')).toHaveText('Find the pin mismatch');
   await other.locator('#continue').click();
   await expect(other.locator('#rule')).toHaveValue('// first student only');
   await other.locator('#family-open').click();await other.locator('#family-logout').click();

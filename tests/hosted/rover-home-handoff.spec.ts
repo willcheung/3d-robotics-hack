@@ -13,10 +13,10 @@ test('homepage opens the four wheel routes, resumes each route and still opens t
   await page.goto('/');
   await page.locator('#open-rover-editor').click();
   await expect(page.locator('#labs-level')).toHaveValue('wheel-gate-right');
-  for(const id of ['wheel-straight','wheel-corner','wheel-gate-left','wheel-gate-right']){
+  for(const [id,title] of [['wheel-straight','Straight bridge'],['wheel-corner','One corner'],['wheel-gate-left','Left gate'],['wheel-gate-right','Mirrored gate']]){
     await page.goto('/?lab='+id);await expect(page.locator('#labs-level')).toHaveValue(id);
     await page.locator('.lab-switch-link').click();
-    await expect(page.locator('#continue')).toContainText('Wheel Lab');await page.locator('#continue').click();
+    await expect(page.locator('#continue')).toHaveText(title);await page.locator('#continue').click();
     await expect(page.locator('#labs-level')).toHaveValue(id);
   }
   await page.goto('/');await page.locator('#open-library').click();await page.locator('[data-lab="walk-route"]').click();
@@ -33,7 +33,7 @@ test('two students retain separate gate drafts across the homepage and sign-out'
     await expect(page.locator('#code')).toHaveValue(starter.replace('60, 60',from));
     await page.locator('#code').fill(starter.replace('60, 60',to));
     await page.locator('.lab-switch-link').click();
-    await expect(page.locator('#continue')).toContainText('Wheel Lab');
+    await expect(page.locator('#continue')).toHaveText('Left gate');
     await page.locator('#continue').click();
     await expect(page.locator('#code')).toHaveValue(starter.replace('60, 60',to));
     await expect(page.locator('#gate-left')).toHaveValue(to.split(',')[0]);

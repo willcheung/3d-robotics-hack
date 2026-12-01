@@ -32,7 +32,7 @@ button,select {
   cursor: pointer;
 }
 
-button,select,.continue {
+button,select {
   border: 1px solid #a8b7a8;
   background: #fffef7;
   border-radius: 6px;
@@ -42,7 +42,7 @@ button,select,.continue {
   min-height: 40px;
 }
 
-button:hover,select:hover,.continue:hover {
+button:hover,select:hover {
   background: #e9efdc;
 }
 
@@ -137,13 +137,6 @@ button:active {
   margin: .3rem 0;
   font-size: 1.12rem;
   color: var(--muted);
-}
-
-.continue {
-  display: inline-block;
-  text-decoration: none;
-  margin-top: .7rem;
-  background: var(--lime);
 }
 
 .mobile-labs { display: none; }

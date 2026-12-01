@@ -1,10 +1,8 @@
 import './labs.css';
 import './rover-home.css';
 import {roverMarkup,attachHomeRover} from './rover-home.ts';
-import {isWheelLevel} from './wheel-model.ts';
-import {isWalkingLevel} from './walking-levels.ts';
 import {labHeader,attachLabAccount} from './lab-account.ts';
-import {placeUrl,prefixFor,readPlace} from './lab-navigation.ts';
+import {placeTitle,placeUrl,prefixFor,readPlace} from './lab-navigation.ts';
 import {starterPreview,playerName,MAX_SAMPLES,type Sample} from './circuit-model.ts';
 import {boardView} from './board-view.ts';
 import {bindSwitches} from './switch-input.ts';
@@ -15,7 +13,10 @@ ${labHeader()}
 <main class="lab-page home-page">
 ${roverMarkup}
 <section class="other-labs" aria-labelledby="other-title">
-<div class="library-heading"><h2 id="other-title">What else can you make?</h2><a href="/?lab=robot&amp;curriculum=1" id="open-library">Explore all exercises ↗</a></div>
+<div class="library-heading"><h2 id="other-title">What else can you make?</h2><nav class="library-nav" aria-label="Exercise library">
+  <span id="last-opened" class="last-opened" hidden>Last opened <a id="continue"></a></span>
+  <a href="/?lab=robot&amp;curriculum=1" id="open-library">Explore all exercises ↗</a>
+</nav></div>
 <div class="lab-cards"><article class="lab-card" id="circuit-card"><div class="card-scene mini-board" id="mini-board">${boardView(true,2)}</div>
 <div class="card-copy"><h3>Build a fair buzzer</h3><p>Press Blue, then Red. Can the second player steal the point?</p><div class="demo-line"><button class="switch blue" data-switch="1">Blue</button><button class="switch red" data-switch="2">Red</button><output id="home-winner" aria-live="polite">No winner</output></div>
 <a class="entry-link" id="open-circuit" href="/?lab=circuit&exercise=buzzer">Make the first press win <span>↗</span></a></div></article><article class="lab-card" id="robot-card"><div class="card-scene rescue fallback" id="station-mini"></div>
@@ -66,9 +67,14 @@ function showContinue(profile:string|null){
   homeProfile=profile;
   const link=document.querySelector<HTMLAnchorElement>('#continue')!;
   const place=readPlace(prefixFor(profile));
-  link.hidden=!place&&!profile;
-  link.href=place?placeUrl(place):'/?lab=robot';
-  link.textContent='Continue '+(place?.lab==='circuit'?'Circuit Lab':place&&isWheelLevel(place.exercise)?'Wheel Lab':place&&isWalkingLevel(place.exercise)?'Walking Lab':'Robot Missions')+' →';
+  document.querySelector<HTMLElement>('#last-opened')!.hidden=!place;
+  if(place){
+    link.href=placeUrl(place);
+    link.textContent=placeTitle(place);
+  }else{
+    link.removeAttribute('href');
+    link.textContent='';
+  }
 }
 attachLabAccount(showContinue);
 window.addEventListener('storage',e=>{
