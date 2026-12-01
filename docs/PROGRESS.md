@@ -1,5 +1,33 @@
 # Public progress
 
+## Circuit Lab LED wiring · local review, November 30, 2026
+
+On the playable review branch, both LED legs now have visible connections. Each output runs through its own labeled 330 Ω resistor. The cathodes connect to the labeled Uno GND socket. The desktop and narrow screenshots were refreshed. The local build and all ten Circuit Lab browser tests passed, including a check that follows the rendered segments from each output socket to ground. The existing local preview serves the changes with its account process intact.
+
+## Site-wide family sign-in · local review, November 30, 2026
+
+The shared account menu opens on the homepage, in Circuit Lab and in Robot Missions. Parent email, student codes, family management and sign-out use the existing family session. A student can sign in directly on a circuit exercise, and a sign-out clears the profile in other open tabs. Circuit drafts and recordings remain scoped to the profile on this device. The local review uses disposable families and an on-device inbox. [Local play guide](CIRCUIT-LAB.md)
+
+The follow-up on `codex/playable-circuit` starts at `545d8eab189724d7ee8db3d0e44d31c6b65c8a20`. Tested source `1e2c7e879e388b97ceba87346026fb04f3399559` passed the production build, 18 Chromium navigation and game cases, and 57 model and preview cases. The family service passed 74 cases. The 28-case family browser run covered both languages across all four scored missions, cross-lab registration, student switching, stale sessions, saved drafts and fresh-device recovery. Desktop and narrow screenshots use disposable fixtures. Next action is owner review at the local play link.
+
+## Playable homepage and Circuit Lab · local review, November 30, 2026
+
+The manual candidate on `codex/playable-circuit` starts from accepted main `6f50ad3da602f98bb16e4f04dc46bcc2be9ef37d`. Walking Lab was still separate at `3f7decbbec0e0f913bd94f7f06a361ffc243684b`. Its homepage card shows a preview and its review status. Circuit practice records its drafts on the device and awards zero family points.
+
+The playable source at `6f5e3cebd4025d70ee2b656856a3b915a1045c7d` passed the production build, 57 model and preview tests, 74 family service tests, six focused Java compiler and tracing checks, and 14 Chromium game and course checks. All 24 family browser cases passed on `01a0009658577b9c44585bffddedaf01ab986b64`, including both languages across all four scored missions, account switches and fresh-device draft restoration. The later source change added Circuit Lab event inspection and error navigation. The app, family, weekly-summary and runtime packages passed their offline package checks. [Local play guide and four screenshots](CIRCUIT-LAB.md)
+
+The design and model reviews kept one new idea in each experiment. The first links a pin reading to a lamp, the second changes the wire while preserving the code, and the third separates a new press from a stored winner. In an informed learner walkthrough, the event inspector showed D3 HIGH alongside a D2 LOW read, then the same press lit D8 after the repair. The buzzer replay showed a released input and a retained winner. The teacher review prompted a selectable error line, free worked help and direct mobile links to each lab. Guest entry, explanations and recovery were reviewed in Chromium using synthetic drafts. Learner independence, class pacing and physical-device use still need observation.
+
+Next action is a local playtest with a learner using the two explanation prompts in the guide. Merge and deployment remain separate decisions.
+
+## Walking Lab review candidate · November 30, 2026
+
+The manual Walking Lab slice starts at `6f50ad3da602f98bb16e4f04dc46bcc2be9ef37d` on `codex/walking-lab`. Its original rescue carrier, bridge and support model serve three optional levels. The [mission contract and playtest](WALKING-LAB.md) record the independent feasibility observations and the changed-load task. Checked deliveries use the existing authoritative gateway. Official family points await S06 qualification. The local handoff records the exact tested commit, checks and preview. Hosted acceptance and learner observation remain release gates.
+
+The geometry repair starts at `e5c6e09` on the same branch. In the two-step Beginner replay at 11.52 s, the rear-right knee clears its side of the chassis and the front-left foot at (5, 8) cm misses the bridge. Python and Java read three planted feet. Clearance fixtures check the full thickness of all four legs through the reference route and across sampled foot positions at three lift heights. Current walking receipts use `relay-crawl-v2`.
+
+The Beginner follow-up starts at `82f7073`. A new draft walks one step safely. The learner changes one number to reach the stripe, opens the turning example, then adjusts the last walk to deliver the crate. Foot diagnostics remain available on demand. Intermediate introduces the order of weight shift and lift. Advanced adds the load-dependent foot choice. The local handoff records both-language and mobile checks. How teens use the progression still requires observation.
+
 ## TRACE-01 follow-up — Half-speed default, October 30, 2026
 
 - Status: done; [PR #18](https://github.com/willcheung/3d-robotics-hack/pull/18) merged and verified on [RoboLab](https://robolab.vibecodingdad.com). Practice opens at **0.5× · slow** for Python and Java across L01–L04. A learner's selected speed carries through runs, Reset and context changes; a reload starts at half speed again.

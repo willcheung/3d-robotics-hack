@@ -9,13 +9,19 @@ concurrency:
 permissions:
   contents: read
 jobs:
-  acceptance:
+  workshop:
+    name: ${{ matrix.suite }}
     runs-on: ubuntu-latest
-    # Native playback expands acceptance to 281 cases. Run 40459848601 hit
-    # 35 minutes with all earlier groups and 90/107 browser cases passing.
-    # Leave room for the remaining cases, packages and evidence cleanup;
-    # individual test and student-runtime deadlines remain unchanged.
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: core
+          - suite: browser-1
+            shard: 1/2
+          - suite: browser-2
+            shard: 2/2
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,8 +32,15 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run setup:java
       - run: npm run setup:checks
-      - run: npm run check
+      - run: npm run build
+      - name: Run model, family, account UI and Java checks
+        if: matrix.suite == 'core'
+        run: npm test && npm run test:family && npm run test:family-ui && npm run test:java
+      - name: Run browser tests
+        if: matrix.suite != 'core'
+        run: npm run test:browser -- --shard=${{ matrix.shard }}
       - name: Package both Vercel sites without deployment
+        if: matrix.suite == 'core'
         run: |
           VERCEL_TARGET=app APP_ORIGIN=https://app.example.test VITE_RUNTIME_ORIGIN=https://python.example.test npm run build:vercel
           VITE_HOSTED=1 VERCEL_TARGET=app APP_ORIGIN=https://app.example.test VITE_RUNTIME_ORIGIN=https://python.example.test npm run build:vercel
@@ -36,8 +49,18 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: workshop-browser-evidence
+          name: workshop-evidence-${{ matrix.suite }}
           path: |
             test-results-family-ui/
             test-results/
             playwright-report/
+
+  acceptance:
+    needs: workshop
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every workshop suite to pass
+        env:
+          RESULT: ${{ needs.workshop.result }}
+        run: test "$RESULT" = success

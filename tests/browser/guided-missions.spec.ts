@@ -4,7 +4,7 @@ import {lessonTargets} from '../../src/model.ts';
 
 test('guest previews block edits, keyboard runs and world controls while preserving drafts',async({page})=>{
   await page.setViewportSize({width:1366,height:900});
-  await page.goto('/');
+  await page.goto('/?lab=robot');
   await page.locator('#code').fill('# unfinished mission one');
   await page.evaluate(()=>{
     localStorage.setItem('robolab.s01.L02.python','# old mission two draft');
@@ -41,7 +41,7 @@ test('guest previews block edits, keyboard runs and world controls while preserv
 for(const failure of [401,409])test(`${failure}: an expired or changed session removes checked access and keeps the outgoing profile draft private`,async({page})=>{
   let expired=false;
   await page.route('**/api/family**',route=>route.fulfill(expired?{status:failure,json:{error:failure===401?'Sign in again.':'The signed-in profile changed in another tab. Sign in again before saving or running.'}}:{json:{profile:{id:'returning-pilot',name:'Returning pilot',role:'student'},drafts:{},history:[],students:[],completed:[...lessonTargets.L01]}}));
-  await page.goto('/');await expect(page.locator('html')).toHaveAttribute('data-profile','returning-pilot');
+  await page.goto('/?lab=robot');await expect(page.locator('html')).toHaveAttribute('data-profile','returning-pilot');
   await openMission(page,'L02');await page.locator('#code').fill('# private mission two draft');
   expired=true;await page.locator('#family-open').click();
   await expect(page.locator('#profile-label')).toHaveText('Guest practice');
@@ -63,7 +63,7 @@ test('a delayed pre-check refresh cannot take away the newly unlocked mission',a
     if(hold){hold=false;await gate;}
     await route.fulfill({json:snapshot});
   });
-  await page.goto('/');await expect(page.locator('#checked-progress')).toHaveText('Checked: 2/3');
+  await page.goto('/?lab=robot');await expect(page.locator('#checked-progress')).toHaveText('Checked: 2/3');
   try{
     await page.locator('#family-open').click();hold=true;await page.locator('#family-refresh').click();
     await page.getByRole('button',{name:'Close family progress'}).click();
@@ -85,7 +85,7 @@ test('a delayed failure from an old profile cannot sign out the new learner',asy
     if(hold){hold=false;await gate;await route.fulfill({status:401,json:{error:'Old session expired.'}});return;}
     await route.fulfill({json:{profile:{id:profile,name:profile,role:'student'},drafts:{},history:[],students:[],completed:[...lessonTargets.L01]}});
   });
-  await page.goto('/');await expect(page.locator('html')).toHaveAttribute('data-profile','old-pilot');
+  await page.goto('/?lab=robot');await expect(page.locator('html')).toHaveAttribute('data-profile','old-pilot');
   try{
     await page.locator('#family-open').click();hold=true;await page.locator('#family-refresh').click();
     await page.locator('#family-logout').click();await page.locator('[data-mode=student]').click();

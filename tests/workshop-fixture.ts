@@ -18,7 +18,7 @@ export const test=base.extend<{checkedMissions:LessonId[]}>({
       const snapshot={profile:{id:'workshop-fixture',name:'Test pilot',role:'student'},drafts,history:[],students:[],completed:[...completed]};
       await route.fulfill({json:snapshot});
     });
-    await page.goto('/');
+    await page.goto('/?lab=robot');
     await expect(page.locator('html')).toHaveAttribute('data-profile','workshop-fixture');
     await use(page);
   },

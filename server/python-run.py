@@ -1,10 +1,12 @@
 # Actual CPython for server verification. Trusted state stays in the gateway.
 import asyncio, json, sys, types
 _counter = 0
-async def _call(op, value=None, has_value=False):
+async def _call(op, value=None, has_value=False, right=None):
     global _counter
     _counter += 1
     command = {'op': op}
+    if op == 'steer':
+        command['right'] = right
     if has_value:
         command['value'] = value
     print('@robot ' + json.dumps({'type': 'command', 'id': _counter, 'command': command}, allow_nan=False), flush=True)
@@ -32,6 +34,43 @@ for _name in ('motor', 'servo', 'wait', 'shoulder', 'elbow', 'grip'):
     setattr(robot, _name, globals()[_name])
 for _name in ('angle', 'scanner', 'clock', 'shoulderAngle', 'elbowAngle', 'aperture', 'holding'):
     setattr(robot, {'shoulderAngle':'shoulder_angle','elbowAngle':'elbow_angle'}.get(_name, _name), _sensor(_name))
+robot.FL, robot.FR, robot.RL, robot.RR = range(4)
+async def steer(left, right):
+    return await _call('steer', left, True, right)
+robot.steer = steer
+async def drive(tiles):
+    return await _call('drive', tiles, True)
+robot.drive = drive
+async def walk_forward(steps):
+    return await _call('walkForward', steps, True)
+robot.walk_forward = walk_forward
+async def turn_left():
+    return await _call('turnLeft')
+robot.turn_left = turn_left
+async def shift_weight(cm):
+    return await _call('shiftWeight', cm, True)
+robot.shift_weight = shift_weight
+async def lift_foot(foot):
+    return await _call('liftFoot', foot, True)
+robot.lift_foot = lift_foot
+async def plant_foot(foot):
+    return await _call('plantFoot', foot, True)
+robot.plant_foot = plant_foot
+async def pivot_left():
+    return await _call('pivotLeft')
+robot.pivot_left = pivot_left
+async def stop():
+    return await _call('park')
+robot.stop = stop
+async def heading():
+    return await _call('heading')
+robot.heading = heading
+async def balance():
+    return await _call('balance')
+robot.balance = balance
+async def foot_contact(foot):
+    return await _call('footContact', foot, True)
+robot.foot_contact = foot_contact
 sys.modules['robot'] = robot
 import ast
 with open('/opt/robot/student.py') as source:

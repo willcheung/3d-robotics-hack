@@ -1,5 +1,6 @@
+import {walkingLevels,levelNames} from './walking-levels.ts';
 import {curriculum} from './curriculum.ts';
-import {lessonIds, lessonTargets, type LessonId} from './model.ts';
+import {lessonIds, lessonTargets, type CoreLessonId as LessonId} from './model.ts';
 import './curriculum.css';
 import {missionAccess} from './progression.ts';
 
@@ -45,7 +46,10 @@ export function curriculumHeader() {
  return `<div class="curriculum-heading"><span class="eyebrow">YOUR ROBOTICS CURRICULUM</span><button data-close aria-label="Close curriculum" autofocus>Close ✕</button></div>
  <div class="curriculum-intro"><h2 id="curriculum-title">Give your code a mission.</h2><p class="curriculum-summary">16 core lessons · 4 optional extensions · ${lessonIds.length} playable now in Python + Java</p></div>
  <nav class="curriculum-chapters" aria-label="Curriculum chapters">${chapters.map(c=>`<a href="#curriculum-${c.id}" data-chapter="${c.id}">${c.label}</a>`).join('')}</nav>
- <div id="curriculum-list"></div><p class="curriculum-footer">Finish all 3 challenges to unlock the next mission. Successful runs save progress automatically when signed in. Locked missions have read-only previews; retries and hints are free. A successful run shows that your program worked; explaining why and adapting it checks your understanding.</p>
+ <div id="curriculum-list"></div>
+ <section class="curriculum-labs" aria-labelledby="wheel-lab-title"><img src="/curriculum/wheel-lab.png" width="721" height="430" alt="A four-wheeled rover carrying a crate across a numbered bridge toward the crew."><div><h3 id="wheel-lab-title">Wheel Lab</h3><p>Deliver a crate on the bridge. Then steer through two gates by changing the speed on each side.</p><div class="walk-actions"><button data-lab="wheel-straight">Straight bridge</button><button data-lab="wheel-gate-left">Left gate</button><button data-lab="wheel-gate-right">Mirrored gate</button><button data-lab="wheel-corner">One corner</button></div></div></section>
+ <section class="curriculum-labs" aria-labelledby="labs-title"><img src="/curriculum/walking-lab.png" width="721" height="430" loading="lazy" alt="Relay carrying a crate at the start of an L-shaped bridge with four labeled legs and a crew at the other end."><div><h3 id="labs-title">Labs</h3><h4>Walking Lab</h4><p>Start with one step. Walk a crate to the crew, then try balancing and turning with different loads.</p><div class="walk-actions">${walkingLevels.map(id=>`<button data-lab="${id}">${levelNames[id]}</button>`).join('')}</div></div></section>
+ <p class="curriculum-footer">Finish all 3 challenges to unlock the next mission. Successful runs save progress automatically when signed in. Locked missions have read-only previews; retries and hints are free. A successful run shows that your program worked; explaining why and adapting it checks your understanding.</p>
  <p class="curriculum-footer">Plan for about an hour per lesson, with pause and resume when needed. This is a pacing goal to test in class, not a time limit. Concept diagrams show planned missions; their design may change.</p>`;
 }
 

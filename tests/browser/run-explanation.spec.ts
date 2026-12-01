@@ -17,7 +17,7 @@ const station=(java:boolean,ticks=51)=>java
 for(const language of ['python','java'] as const)test(`${language}: success teaches measured outcomes across all missions and clears on recovery`,async({page})=>{
   test.setTimeout(180000);
   const java=language==='java';
-  await page.goto('/');await page.locator('#language').selectOption(language);
+  await page.goto('/?lab=robot');await page.locator('#language').selectOption(language);
   await finished(page,station(java));
   await expect(page.locator('#result-label')).toBeVisible();
   await expect(page.locator('#run-observation')).toHaveText('Direction 0° → 61.2° · tilt 120° · motor off.');
@@ -59,7 +59,7 @@ for(const language of ['python','java'] as const)test(`${language}: success teac
 });
 
 test('hints progressively reveal help without revealing the worked example or editing the draft',async({page})=>{
-  await page.goto('/');const draft=await page.locator('#code').inputValue();
+  await page.goto('/?lab=robot');const draft=await page.locator('#code').inputValue();
   await readHints(page);await expect(page.locator('#next-hint')).toBeHidden();
   await expect(page.locator('#show-solution')).toBeVisible();await expect(page.locator('#show-solution')).toBeDisabled();
   await page.locator('#previous-hint').click();await expect(page.locator('#hint-level')).toHaveText('Hint 2 of 3');

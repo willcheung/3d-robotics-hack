@@ -18,7 +18,7 @@ try{
  const page=await browser.newPage({viewport:{width:800,height:510},deviceScaleFactor:1,reducedMotion:'reduce'});
  const blank=async base=>{
   await page.route(base+'/',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html><body style="margin:0"><div id="preview" style="width:800px;height:510px"></div></body></html>'}));
-  await page.goto(base+'/');
+  await page.goto(base+'/?lab=robot');
  };
  await blank(origin);
  await page.evaluate(async()=>{

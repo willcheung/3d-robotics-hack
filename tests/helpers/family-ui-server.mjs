@@ -10,20 +10,11 @@ import {MemoryStore} from './memory-store.mjs';
 import {headers} from '../../scripts/build-runtime.mjs';
 import {javaApi} from '../../server/java-api.mjs';
 import {buildRuntime} from '../../scripts/build-runtime.mjs';
-import {JavaRun} from '../../server/java-run.mjs';
+import {LocalCheck} from './local-check.mjs';
 import {lessonTargets} from '../../src/model.ts';
 import {initialArena} from '../../src/arena.ts';
-import {parseMessage} from '../../src/protocol.ts';
 const origin='http://127.0.0.1:4473',root=path.resolve('work/family-ui-dist');
 const messages=[],store=new MemoryStore();let time=Date.now();
-// Real local isolated Java checks exercise unlocks through the application API.
-// Never fall back to cloud services from this disposable account test server.
-class LocalCheck extends JavaRun {
- constructor(source,onMessage,onClosed,options){
-  if(options.purpose!=='progress-check')throw Error('Use the local practice endpoint.');
-  super(source,message=>onMessage(parseMessage(message)),onClosed,{image:options.language==='python'?'robolab-python-check:s01':'robolab-java:s02'});
- }
-}
 const jobs=[],mail={enabled:true,send:async message=>{if(!messages.some(m=>m.id===message.id))messages.push(message);return {id:'test-only'};}},password='test-only-family-ui-session-password-32-characters',enqueue=async(message,options)=>{jobs.push({message,options});};
 const onboarding=onboardingService({store,password,appOrigin:origin,mail,enqueue,now:()=>time});
 const api=hostedApi({store,enqueue,Run:LocalCheck,mail,recoveryNow:()=>time,appOrigin:origin,password:'test-only-family-ui-session-password-32-characters'});

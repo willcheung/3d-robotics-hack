@@ -1,8 +1,9 @@
 import { validateCommand, type Command } from './model.ts';
+import {boardCommand, isBoardCommand, type BoardCommand} from './circuit-model.ts';
 export const LIMITS = { source: 16000, output: 8192, commands: 2000, messages: 12000, loadMs: 45000, runMs: 20000, practiceMs: 300000, traces: 10000 };
-export type RuntimeMessage = { type: 'ready'; tracing?: boolean } | { type: 'done' } | { type: 'error'; text: string } | { type: 'output'; text: string } | { type: 'trace'; id: number; line: number } | { type: 'command'; id: number; command: Command };
+export type RuntimeMessage = { type: 'ready'; tracing?: boolean } | { type: 'done' } | { type: 'error'; text: string } | { type: 'output'; text: string } | { type: 'trace'; id: number; line: number } | { type: 'command'; id: number; command: Command | BoardCommand };
 /** Treat every worker field as untrusted, including termination and log messages. */
-export function parseMessage(input: unknown): RuntimeMessage {
+export function parseMessage(input: unknown, allowBoard = false): RuntimeMessage {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('Invalid runtime message.');
   const r = input as Record<string, unknown>;
   if (r.type === 'ready' || r.type === 'done') {
@@ -19,7 +20,9 @@ export function parseMessage(input: unknown): RuntimeMessage {
   }
   if (r.type === 'command') {
     if (Object.keys(r).length !== 3 || !Number.isSafeInteger(r.id) || (r.id as number) < 1) throw new Error('Invalid command sequence.');
-    return { type: 'command', id: r.id as number, command: validateCommand(r.command) };
+    const raw = r.command as Record<string, unknown>;
+    const command = allowBoard && raw && typeof raw.op === 'string' && isBoardCommand(raw.op) ? boardCommand(raw) : validateCommand(raw);
+    return { type: 'command', id: r.id as number, command };
   }
   throw new Error('Unsupported runtime message.');
 }

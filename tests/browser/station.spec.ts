@@ -13,7 +13,7 @@ async function run(page: Page, source: string) {
 }
 async function done(page: Page) { await expect(page.locator('#runtime-label')).toHaveText('Code finished running'); }
 async function error(page: Page, text: string | RegExp) { await expect(page.locator('#feedback')).toHaveClass(/error/); await expect(page.getByLabel('Python console')).toContainText(text); }
-test.beforeEach(async ({ page }) => { await page.goto('/'); });
+test.beforeEach(async ({ page }) => { await page.goto('/?lab=robot'); });
 test('diagram labels connect each real command to its moving part and follow camera views', async ({page}) => {
   const motor = page.locator('#motor-label'), servo = page.locator('#servo-label');
   await expect(motor).toContainText('motor(power)'); await expect(servo).toContainText('servo(degrees)');

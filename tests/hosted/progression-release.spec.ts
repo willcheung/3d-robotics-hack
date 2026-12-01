@@ -21,7 +21,7 @@ async function protect(context:BrowserContext){
  if(bypass)await context.route(url=>url.origin===origin,route=>route.continue({headers:{...route.request().headers(),...headers}}));
 }
 async function signIn(page:Page,code:string,name:string){
- await page.goto(origin);await openSignIn(page,'student');
+ await page.goto(origin+'/?lab=robot');await openSignIn(page,'student');
  await page.locator('#access-code').fill(code);await page.getByRole('button',{name:'Sign in',exact:true}).click();
  await expect(page.locator('#profile-label')).toContainText(name);await page.getByRole('button',{name:'Close family progress'}).click();
 }
@@ -44,7 +44,7 @@ test('hosted Missions 1–4: both runtimes, checked unlocks, recovery and eight 
  await fixtureParent(parentContext,store,parent.code,origin);
  const cards:{code:string;name:string}[]=[];
  for(const name of ['Release Python','Release Java']){const card=await addStudent(store,await login(store,parent.code),name);cards.push({code:card.code,name});}
- await parentPage.goto(origin);await parentPage.locator('#family-open').click();
+ await parentPage.goto(origin+'/?lab=robot');await parentPage.locator('#family-open').click();
  const parentSession=await login(store,parent.code);paths.add(familyPath(parentSession.familyId));
  for(const [index,language] of (['python','java'] as const).entries()){
   const context=await browser.newContext({viewport:{width:1440,height:1050}});await protect(context);const page=await context.newPage();

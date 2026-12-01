@@ -3,7 +3,7 @@ import {test as workshopTest} from '../workshop-fixture.ts';
 workshopTest.use({checkedMissions:['L01','L02','L03']});
 
 test('all 20 mission previews load, with truthful availability and optional states',async({page})=>{
- await page.goto('/');await page.locator('#curriculum-open').click();
+ await page.goto('/?lab=robot');await page.locator('#curriculum-open').click();
  const dialog=page.locator('#curriculum-dialog'),cards=dialog.locator('.curriculum-card');
  await expect(cards).toHaveCount(20);await expect(dialog.locator('[data-lesson]')).toHaveCount(4);
  await expect(dialog.locator('.curriculum-state').filter({hasText:'Coming soon'})).toHaveCount(16);
@@ -23,7 +23,7 @@ test('all 20 mission previews load, with truthful availability and optional stat
 });
 
 test('chapter navigation stays inside the curriculum; Escape and Close return focus',async({page})=>{
- await page.goto('/');await page.locator('#code').fill('# keep this experiment');
+ await page.goto('/?lab=robot');await page.locator('#code').fill('# keep this experiment');
  const hash=new URL(page.url()).hash;
  await page.locator('#curriculum-open').click();await expect(page.getByRole('button',{name:'Close curriculum'})).toBeFocused();
  const first=page.locator('.curriculum-card').first();
@@ -37,7 +37,7 @@ test('chapter navigation stays inside the curriculum; Escape and Close return fo
 });
 
 workshopTest('opening missions through previews preserves all language drafts and selected challenges',async({page})=>{
- await page.goto('/');
+ await page.goto('/?lab=robot');
  const targets={L01:'reverse',L02:'sensor-transfer',L03:'patrol-cove',L04:'parcel-return'};
  for(const language of ['python','java'])for(const [lesson,target] of Object.entries(targets)){
   await page.locator('#language').selectOption(language);
@@ -53,14 +53,14 @@ workshopTest('opening missions through previews preserves all language drafts an
 });
 
 test('image failure leaves the mission brief, fallback and entry usable',async({page})=>{
- await page.route('**/curriculum/*',route=>route.abort());await page.goto('/');await page.locator('#curriculum-open').click();
+ await page.route('**/curriculum/*',route=>route.abort());await page.goto('/?lab=robot');await page.locator('#curriculum-open').click();
  const card=page.locator('[data-curriculum-id="L01"]');await expect(card.locator('.preview-fallback')).toBeVisible();
  await expect(card.locator('.curriculum-job')).toContainText('crew');await expect(card.locator('.curriculum-skill')).toContainText('motor power');
  await card.locator('button').click();await expect(page.locator('html')).toHaveAttribute('data-current-mission','L01');await expect(page.locator('#code')).toBeFocused();
 });
 
 test('narrow and enlarged layouts keep every row and the persistent close control reachable',async({page})=>{
- await page.setViewportSize({width:390,height:844});await page.goto('/');await page.locator('#curriculum-open').click();
+ await page.setViewportSize({width:390,height:844});await page.goto('/?lab=robot');await page.locator('#curriculum-open').click();
  for(const card of await page.locator('.curriculum-card').all()){
   await card.scrollIntoViewIfNeeded();
   const box=await card.evaluate(el=>{const a=el.querySelector('figure')!.getBoundingClientRect(),b=el.querySelector('.curriculum-copy')!.getBoundingClientRect();return {imageBottom:a.bottom,copyTop:b.top,width:el.scrollWidth,available:el.clientWidth};});

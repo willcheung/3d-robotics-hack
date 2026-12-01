@@ -1,0 +1,68 @@
+.home-page {max-width:1420px}
+.rover-hero {display:grid;grid-template-columns:minmax(280px,.82fr) minmax(0,1.18fr);grid-template-areas:"intro view" "drive view";gap:20px clamp(28px,4.5vw,76px);align-items:center;margin:clamp(28px,5vh,58px) 0 32px}
+.rover-intro {grid-area:intro;align-self:end}
+.rover-intro h1 {font-size:clamp(54px,6.9vw,101px);line-height:.92;letter-spacing:-.065em;margin:0 0 18px}
+.rover-intro h1 em {font:italic 1.02em/.95 Georgia,serif;color:#1f645a;letter-spacing:-.07em}
+.rover-intro p,.code-intro p {font-size:clamp(1rem,1.3vw,1.18rem);line-height:1.5;color:var(--muted);margin:0;max-width:40ch}
+.rover-view {grid-area:view;align-self:center;background:#173337;color:#fffdeb;border-radius:14px;overflow:hidden}
+.rover-deck,.result-row {display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 16px}
+.rover-deck {font-size:.9rem}.rover-deck span {font: .76rem var(--mono);color:#e5eab7}
+.home-yard {height:clamp(250px,23vw,350px);background:#284d50;position:relative}
+.home-yard canvas {width:100%;height:100%;display:block;position:absolute;inset:0;object-fit:contain;touch-action:pan-y!important}
+.result-row {min-height:53px;align-items:center}
+.rover-result {font-size:.89rem;line-height:1.4;margin:0;color:#edf4df}
+.result-row a {color:var(--lime);font-size:.83rem;white-space:nowrap}
+.rover-drive {grid-area:drive;align-self:start}
+.rover-drive h2 {font-size:1.06rem;margin:0 0 8px;letter-spacing:-.015em}
+.boost-buttons,.home-runbar {display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.boost-buttons button {min-height:44px;padding:8px 15px;background:#e4efd3;border:1px solid #7d9a7e}
+.boost-buttons button:hover {background:#d5f578}
+#try-code {display:inline-block;margin-top:11px;font-size:.88rem;font-weight:650;text-underline-offset:3px}
+.first-code {background:#e8ebe1;border:1px solid #cbd4c6;border-radius:14px;display:grid;grid-template-columns:minmax(220px,.82fr) minmax(0,1.18fr);column-gap:clamp(24px,4vw,56px);row-gap:10px;align-items:start;padding:clamp(17px,2.4vw,34px);scroll-margin-top:12px}
+.code-intro h2,.other-labs h2 {font-size:clamp(1.8rem,3vw,2.9rem);line-height:1.07;letter-spacing:-.055em;margin:0 0 10px}
+.code-intro p {font-size:1rem}
+.home-program {min-width:0;background:#193537;color:#eaf1e5;border-radius:8px;padding:12px 16px 16px;grid-column:2;grid-row:1/3}
+.code-toolbar {display:flex;align-items:center;gap:8px;font-size:.8rem;color:#cad9cd}
+.code-toolbar select {padding:3px 7px;min-height:32px;color:#e9f3df;background:#294748;border-color:#608077}
+.steer-line {display:flex;align-items:flex-end;gap:5px;flex-wrap:nowrap;margin:12px 0 8px}
+.steer-line code {font:500 clamp(.86rem,1.5vw,1.15rem)/34px var(--mono);color:#b9e8c4;white-space:nowrap}
+.steer-line label {display:flex;flex-direction:column;gap:3px;font-size:.74rem;color:#dee6d7}
+.steer-line input {width:5.1em;min-height:36px;padding:4px 5px;border:1px solid #a6c1a9;border-radius:4px;font:600 1rem var(--mono);color:#203d37;background:#edf4dc}
+.steer-line input:focus-visible {outline:3px solid #b5e4fb;outline-offset:2px}
+.speed-guide {margin:4px 0 14px;font-size:.78rem;line-height:1.4;color:#c8d6c9}
+.home-runbar button {min-height:41px;color:var(--ink);background:var(--lime);border-color:var(--lime)}
+.home-runbar #home-stop {background:transparent;color:#fff;border-color:#97b3a2}
+.home-runbar a {display:inline-block;color:#f1f7e3;font-size:.88rem;font-weight:650;padding:.45em;text-underline-offset:3px}
+.ide-note {grid-column:1;margin:0;color:#455e57;font-size:.89rem;max-width:44ch}
+.other-labs {margin-top:clamp(32px,5vw,64px)}
+.other-labs h2 {margin-bottom:20px}
+.other-labs .lab-cards {grid-template-columns:repeat(2,minmax(0,1fr))}
+.other-labs h3 {font-size:clamp(1.4rem,2.2vw,2.1rem);line-height:1.1;letter-spacing:-.055em;margin:0}
+.other-labs .card-scene {height:clamp(175px,20vw,280px)}
+@media(max-width:760px){
+  .rover-hero {grid-template-columns:minmax(0,1fr);grid-template-areas:"intro" "view" "drive";gap:14px;margin:24px 0}
+  .rover-intro h1 {font-size:clamp(42px,8.5vw,61px);margin-bottom:8px}.rover-intro h1 br {display:none}.rover-intro h1 em::before {content:' '}
+  .rover-intro p {font-size:1rem;max-width:49ch}
+  .home-yard {height:clamp(180px,50vw,275px)}.rover-deck {padding:8px 13px}.result-row {padding:8px 13px;min-height:44px}
+  .rover-drive h2 {margin-bottom:6px}.boost-buttons button {flex:1}
+  .first-code {grid-template-columns:minmax(0,1fr);gap:12px}
+  .home-program,.ide-note {grid-column:auto;grid-row:auto}
+  .other-labs .lab-cards {grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:400px){
+  .home-program {padding:10px}.steer-line {gap:3px}.steer-line input {width:4em}.first-code {padding:12px}
+}
+.home-shortcuts,.library-heading {display:flex;align-items:baseline;gap:18px;flex-wrap:wrap}
+.home-shortcuts a,.library-heading a {font-size:.88rem;font-weight:650;text-underline-offset:3px}
+#yard-stop {color:#eff7e1;background:#23474a;border-color:#829e94;flex-shrink:0}
+.library-heading {justify-content:space-between;row-gap:4px;margin-bottom:18px}
+.library-heading h2 {margin:0}
+
+@media(max-width:380px){
+  .rover-hero {gap:10px;margin:16px 0 22px}
+  .rover-intro h1 {font-size:clamp(33px,10.5vw,40px)}
+  .rover-intro p {font-size:.96rem;line-height:1.45}
+  .home-yard {height:165px}
+  .boost-buttons {align-items:stretch}
+  .boost-buttons button {font-size:.85rem;padding:7px 5px}
+}

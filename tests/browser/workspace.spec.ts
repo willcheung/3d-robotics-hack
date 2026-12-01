@@ -2,7 +2,7 @@ import {openMission} from '../learning-ui.ts';
 import {test, expect} from '../workshop-fixture.ts';
 
 test('top navigation opens dialogs without replacing the active draft', async ({page}) => {
-  await page.goto('/');
+  await page.goto('/?lab=robot');
   const code = page.locator('#code');
   await code.fill('# my unfinished experiment');
   const curriculum = page.getByRole('banner').getByRole('button', {name:'Curriculum & unlocks'});
@@ -27,12 +27,13 @@ test('top navigation opens dialogs without replacing the active draft', async ({
 
 test('every mission keeps the workbench and editable code in the laptop viewport', async ({page}) => {
   await page.setViewportSize({width:1366,height:900});
-  await page.goto('/');
+  await page.goto('/?lab=robot');
   for (const lesson of ['L01','L02','L03','L04']) {
     await openMission(page,lesson);
     for (const language of ['python','java']) {
       await page.locator('#language').selectOption(language);
       await expect(page.locator('#run-followup')).toBeHidden();
+      await expect(page.locator('#walk-actions')).toBeHidden();
       const position = await page.evaluate(() => {
         const top = (selector:string) => document.querySelector(selector)!.getBoundingClientRect().top + scrollY;
         return {workbench:top('.workbench'), code:top('#code'), run:top('#run'), job:top('#mission-job')};
@@ -50,7 +51,7 @@ test('every mission keeps the workbench and editable code in the laptop viewport
 });
 
 test('navigation and mission choices fit narrow and tablet screens', async ({page}) => {
-  await page.goto('/');
+  await page.goto('/?lab=robot');
   for (const width of [320,390,768,1024]) {
     await page.setViewportSize({width,height:900});
     for (const lesson of ['L01','L04']) {
