@@ -15,12 +15,12 @@ const trace = line => new Promise((resolve, reject) => {
   pending = { id: traceSequence, resolve, reject };
   send({ type: 'trace', id: traceSequence, line });
 });
-const rpc = (op, value) => {
+const rpc = (op, value, right) => {
   if (pending) return Promise.reject(new Error('Await each robot command before starting another.'));
   if (++sequence > 2000) return Promise.reject(new Error('Robot command limit reached.'));
   return new Promise((resolve, reject) => {
     pending = { id: sequence, resolve, reject };
-    send({ type: 'command', id: sequence, command: value === undefined ? { op } : { op, value } });
+    send({ type: 'command', id: sequence, command: op === 'steer' ? {op, value, right} : value === undefined ? { op } : { op, value } });
   });
 };
 addEventListener('message', async ({ data: m }) => {
@@ -68,6 +68,9 @@ async def holding():
 for _name in ['motor', 'servo', 'wait', 'angle', 'scanner', 'clock', 'shoulder', 'elbow', 'grip', 'shoulder_angle', 'elbow_angle', 'aperture', 'holding']:
     setattr(robot, _name, globals()[_name])
 robot.FL, robot.FR, robot.RL, robot.RR = range(4)
+async def steer(left, right):
+    return await _call('steer', left, right)
+robot.steer = steer
 async def drive(tiles):
     return await _call('drive', tiles)
 robot.drive = drive

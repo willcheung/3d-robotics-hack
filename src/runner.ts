@@ -98,7 +98,7 @@ export class Runner {
           if (this.dead) return;
           if(this.state.wheel && isWheelMotion(m.command.op)){
             const began=this.playback.time(), start=this.state.ticks;
-            for(const wheel of wheelMotion(this.state.wheel,m.command.op,m.command.value,MAX_TICKS)){
+            for(const wheel of wheelMotion(this.state.wheel,m.command.op,m.command.value,MAX_TICKS,m.command.right)){
               await this.playback.until(began+(wheel.ticks-start)*20);
               if(this.dead)return;
               this.state={...this.state,wheel,ticks:wheel.ticks};

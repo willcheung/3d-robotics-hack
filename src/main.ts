@@ -1,3 +1,5 @@
+import {gateControls} from './gate-controls.ts';
+import {isGateLevel} from './gate-model.ts';
 import {wheelNames,isWheelLevel,tileIndex} from './wheel-model.ts';
 import {wheelMissions,wheelUI,wheelLanguage,wheelFeedback,focusWheelEdit} from './wheel-ui.ts';
 import {beginnerTurnExample} from './walking-lesson.ts';
@@ -62,7 +64,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
 <div class="component-label servo-label" id="servo-label"><strong>2 · SERVO</strong><span>Joint tilts lamp up / down</span><code>servo(degrees)</code></div><div class="component-label gripper-label" id="gripper-label" hidden><strong>3 · GRIPPER</strong><span>Opens / closes the jaws</span><code>grip(millimetres)</code></div><div class="camera-tools"><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-out" aria-label="Zoom out">−</button><button id="top-view" aria-label="Top view">${icons.cube}</button><button id="view-reset" aria-label="Reset camera">${icons.reset}</button></div><div class="scene-caption">DRAG TO ORBIT <span>·</span> SCROLL TO ZOOM <span>·</span> RIGHT-DRAG TO PAN</div></div><p class="motion-key"><code>motor</code> turns the tower + pointer. <code>servo</code> tilts the lamp.<br><code>wait(ticks)</code> lets both movements advance. <code>motor(0)</code> stops the turn.</p><div id="crew-status" class="crew-status" role="status" aria-live="polite">${missions.beacon.waiting}</div><section id="patrol-progress" class="patrol-progress" aria-label="Route checkpoint progress" hidden></section><details id="walk-tools" hidden><summary>Explore foot balance</summary><section id="walk-diagnostics" class="walk-diagnostics"></section></details><section id="arm-progress" class="arm-progress" aria-label="Parcel and joint state" hidden></section><div class="telemetry"><div><span>LIGHT DIRECTION</span><strong id="pointer-value">0.0<em>°</em></strong><small id="pointer-target">target 60°</small></div><div><span>TILT SERVO</span><strong id="scanner-value">90.0<em>°</em></strong><small id="scanner-target">target 120°</small></div><div><span>SIMULATED TIME</span><strong id="time-value">0.00<em>s</em></strong><small>50 ticks / second</small></div></div></section>
 <section id="code-panel" class="code-panel" aria-label="Python editor"><div class="panel-heading"><span id="file-name" class="file-name"><i>Py</i> signal.py</span><label class="language-control">LANGUAGE <select id="language" aria-label="Programming language"><option value="python">Python</option><option value="java">Java</option></select></label></div><p class="editor-help" id="editor-help"># lines are notes. <code>await</code> waits for a robot call to return. <a href="#commands-help" data-help="commands-help">Commands & numbers</a></p><div class="experiment-tools"><div class="first-edit"><button id="find-edit">Find first edit</button><p id="next-edit"></p><button id="walk-start-simple" hidden>Try one step</button><a href="#hints-help" data-help="hints-help">Hints</a></div><p class="predict-line"><strong>Before Run</strong> <span id="predict-prompt"></span></p></div><div class="editor-wrap"><pre id="line-numbers" aria-hidden="true"></pre><div class="editor-surface"><div id="execution-line" class="execution-line" hidden aria-hidden="true"></div><pre class="code-highlight" aria-hidden="true"><code id="highlighted-code"></code></pre><textarea id="code" aria-label="Python code" aria-describedby="editor-shortcuts" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off"></textarea></div></div><p id="editor-shortcuts" class="editor-shortcuts">Tab: indent · Shift+Tab: unindent · Esc, then Tab: leave editor</p><div class="editor-footer"><span id="draft-status">Draft saved on this device</span><button id="restore">${icons.reset} Restore example</button><button id="return-draft" hidden>Return to my draft</button></div><div class="execution-controls" role="group" aria-label="Execution playback"><label>Speed <select id="execution-speed" aria-label="Execution speed"><option value="0.25">0.25× · slowest</option><option value="0.5" selected>0.5× · slow</option><option value="1">1× · normal</option><option value="2">2× · fast</option></select></label><button id="pause" disabled>Pause</button><button id="step" disabled>Step one line</button><p id="execution-status" role="status" aria-live="polite">Follow code and robot together. Pause to inspect, then Step one line.</p><small>Step finishes one source line. A wait line moves the robot; setting a motor or joint alone does not. Practice playback ends after 5 minutes, including Pause.</small></div><div class="run-bar"><button id="run" class="primary">${icons.play} Run code <kbd>⌘ ↵</kbd></button><button id="stop" disabled>${icons.stop} Stop</button><button id="reset" aria-label="Reset robot">${icons.reset} Reset</button></div><details id="output-panel"><summary class="console-heading"><span>Console output</span><span id="runtime-label">Printed messages and errors</span><b>+</b></summary><pre id="console" tabindex="0" aria-label="Python console">Your print() output will appear here.</pre></details></section>
 </div>
-<section id="feedback" class="feedback" role="status" aria-live="polite"><div class="feedback-icon">↗</div><div class="feedback-copy"><p id="result-label" hidden>✓ Challenge complete</p><h2 id="feedback-title">Ready to run</h2><p id="feedback-text"></p><button id="walk-continue" class="walk-continue" hidden></button><div id="run-explanation" hidden><p id="run-observation"></p><h3>Why it worked</h3><p id="run-reason"></p><small>From the last run · editing your draft does not change this result.</small></div></div><span id="status-pill">READY</span></section>
+<section id="feedback" class="feedback" role="status" aria-live="polite"><div class="feedback-icon">↗</div><div class="feedback-copy"><p id="result-label" hidden>✓ Challenge complete</p><h2 id="feedback-title">Ready to run</h2><p id="feedback-text"></p><button id="walk-continue" class="walk-continue" hidden></button> <button id="wheel-show-how" class="walk-continue" hidden>Show me how</button><div id="run-explanation" hidden><p id="run-observation"></p><h3>Why it worked</h3><p id="run-reason"></p><small>From the last run · editing your draft does not change this result.</small></div></div><span id="status-pill">READY</span></section>
 <div id="run-followup" hidden><p id="reflect-prompt"></p><div class="next-actions"><p id="next-help"></p><button id="next-rescue" disabled>Next rescue →</button></div></div>
 <section id="play-guide" class="help-hub" aria-labelledby="help-title"><h2 id="help-title">Help when you need it</h2><details id="hints-help" class="support-section"><summary>Hints <span>Find your next edit</span><b>+</b></summary><div id="hints-content"></div></details><details id="commands-help" class="support-section"><summary>Commands & numbers <span>Understand the code</span><b>+</b></summary>
 <section id="value-guide" class="value-guide" aria-labelledby="value-title"><h3 id="value-title">What does each value do?</h3><div class="value-cards"><article><h3><code>motor(0.5)</code> · turning power</h3><p><strong>Allowed: −1 to 1, including both ends.</strong> Decimals work. Positive turns right; negative turns left; 0 stops.</p><p>0.5 means half power: 30° each simulated second. 1 means full power: 60° each second. Power chooses speed and direction, not a destination angle.</p></article><article><h3><code>servo(120)</code> · tilt position</h3><p><strong>Allowed: 0° to 180°, including both ends.</strong> Decimals work. 90° is level, 120° points 30° up, and 60° points 30° down.</p><p>This sets the angle to move toward. The head moves as time advances with <code>wait</code>.</p></article><article><h3><code>wait(turn_ticks)</code> · movement time</h3><p><strong>Allowed: 1 to 600 whole ticks per call.</strong> A tick is one small step of the simulation: 0.02 seconds.</p><p>50 ticks = 1 second. 100 = 2 seconds. 600 = 12 seconds. <code>turn_ticks = 50</code> stores that count in a variable; <code>wait(turn_ticks)</code> uses it.</p></article></div><div class="range-notes"><p><strong>Outside the range?</strong> <code>motor(2)</code>, <code>servo(200)</code> or <code>wait(0)</code> stops the run with an error. A fraction such as <code>wait(2.5)</code> also fails. Your draft stays; fix the value and Run again. The robot checks ranges when you call a command. Python also checks types at runtime; Java checks declared types during compilation. In Java, waitTicks takes an int (a whole number).</p><p><strong>Valid numbers can still miss.</strong> That is an experiment, not a code error. The direction dial has travel stops at −150° and 150°; reaching a stop clamps movement instead of raising a range error. Stop the motor with <code>motor(0)</code>. A run also stops if it exceeds 30 simulated seconds or its runtime limits.</p><p><strong>Reading and printing:</strong> <code>angle()</code> reads the light’s current direction. <code>round</code> rounds that reading to a whole degree for display; <code>print</code> writes it in the console. These do not move the robot.</p></div></section>
@@ -141,8 +143,8 @@ function renderCoach(){
   el('find-edit').textContent=lesson==='walk-route'?'Find step count':'Find first edit';
   beginnerGuide();
   if(isWheelLevel(lesson)){
-    el('find-edit').textContent=lesson==='wheel-straight'?'Find tile count':'Find turn line';
-    el('next-edit').textContent=lesson==='wheel-straight'?'Press Run code and watch where the rover stops.':'Press Run code and watch what happens at tile 2.';
+    el('find-edit').textContent=isGateLevel(lesson)?'Find wheel speeds':lesson==='wheel-straight'?'Find tile count':'Find turn line';
+    el('next-edit').textContent=isGateLevel(lesson)?'Try the wheel speeds, then use them in code.':lesson==='wheel-straight'?'Press Run code and watch where the rover stops.':'Press Run code and watch what happens at tile 2.';
   }
   el('return-draft').hidden=!experimentFor().previous;renderAccess();
 }
@@ -194,6 +196,11 @@ let scene: StationScene | undefined;
 try { scene = new StationScene(el('scene')); } catch {
   const warning = document.createElement('p'); warning.className = 'webgl-warning'; warning.textContent = '3D needs WebGL. Enable hardware acceleration or try a current desktop browser. The code and angle readouts still work.'; el('scene').append(warning);
 }
+let successfulGateSource:string|undefined;
+const wheelTest=gateControls(el('crew-status'),code,w=>{
+  scene?.update({...state,wheel:w,ticks:w.ticks},targets[selected],false);
+  el('crew-status').textContent='Wheel test · '+(w.gate?.hit?'stopped at '+w.gate.hit:w.gate?.cleared?'gate crossed':(w.ticks*.02).toFixed(1)+' s');
+},()=>showState());
 let line:number|null=null;
 const diagnostics=walkingDiagnostics(el('walk-diagnostics'),showState);
 function showState() {
@@ -204,7 +211,7 @@ function showState() {
   el('scanner-value').innerHTML = `${state.scanner.toFixed(1)}<em>°</em>`;
   el('time-value').innerHTML = `${(visible.ticks * .02).toFixed(2)}<em>s</em>`;
   const wheel=visible.wheel, tile=wheel?tileIndex(wheel):-1;
-  const crewStatus = wheel&&!success?(tile<0?'Rover moving':tile===0?'Rover at the dock':'Rover on tile '+tile)+' · crew on tile '+(wheel.level==='wheel-straight'?3:4) : success ? missions[displayTarget()].found : missions[displayTarget()].waiting;
+  const crewStatus = wheel?.gate?(success?'Rover cleared the gate':wheel.gate.hit?'Stopped at '+(wheel.gate.hit==='cone'?'a cone':'the yard edge'):wheel.ticks===0?'Rover at START':status==='running'?'Program driving · '+(wheel.ticks*.02).toFixed(1)+' s':'Program ended · '+(wheel.ticks*.02).toFixed(1)+' s'):wheel&&!success?(tile<0?'Rover moving':tile===0?'Rover at the dock':'Rover on tile '+tile)+' · crew on tile '+(wheel.level==='wheel-straight'?3:4) : success ? missions[displayTarget()].found : missions[displayTarget()].waiting;
   if (el('crew-status').textContent !== crewStatus) el('crew-status').textContent = crewStatus;
   el('crew-status').classList.toggle('located', success);
   patrolProgress(state,selected,success);
@@ -277,13 +284,14 @@ function renderAccess() {
     const control=document.getElementById(id) as HTMLButtonElement|null;if(control)control.disabled=preview;
   }
   el<HTMLButtonElement>('run').disabled=preview||checkActive||status==='loading'||status==='running';
+  wheelTest.lock(el<HTMLButtonElement>('run').disabled);
   mobileEditRun.disabled=el<HTMLButtonElement>('run').disabled;
   if(preview)for(const control of document.querySelectorAll<HTMLButtonElement>('#lesson-coach button,#hints-content button'))control.disabled=true;
 }
 function feedback(title: string, text: string, kind = '') {
   el('result-label').hidden = kind !== 'success';
   el('run-explanation').hidden = true;
-  el('walk-continue').hidden=true;
+  el('walk-continue').hidden=true;el('wheel-show-how').hidden=true;
   el('feedback-title').textContent = title; el('feedback-text').textContent = text; el('feedback').className = `feedback ${kind}`;
 }
 function saveDraft() {
@@ -300,7 +308,7 @@ function saveDraft() {
 }
 code.addEventListener('input',()=>{
   saveDraft();
-  if(isWheelLevel(lesson)&&status==='finished')feedback('Ready to test your edit.','Press Run code to start again at the dock.');
+  if(isWheelLevel(lesson)&&status==='finished')feedback('Ready to test your edit.','Press Run code to start again.');
 });
 code.addEventListener('scroll', () => { el('line-numbers').scrollTop = code.scrollTop; });
 attachEditor(code, saveDraft, run);
@@ -319,7 +327,7 @@ function setStatus(next: RunStatus, detail?: string) {
   const name = language==='java'?'Java':'Python';
   el('runtime-label').textContent = ({ loading: language==='java'?'Compiling real Java…':'Loading real Python…', running: `${name} is running`, finished: 'Code finished running', stopped: language==='java'?'Program stopped':'Worker stopped', error: 'Program stopped' })[next];
   if (next === 'loading') feedback(language==='java'?'Compiling Java…':'Loading Python…', 'You can Stop at any time.');
-  if (next === 'running') feedback('Running your code…', isWheelLevel(lesson)?'Watch the rover follow the bridge.':lesson==='walk-route'?'Watch how far Relay walks.':isWalkingLevel(lesson)?'Watch the planted feet, weight and turn position.':lesson==='L04'?'Watch the actual joints and parcel.':lesson==='L03'?'Watch each stop and steady hold.':'Watch where the beam stops.');
+  if (next === 'running') feedback('Running your code…', isWheelLevel(lesson)?isGateLevel(lesson)?'Watch the rover’s trail between the cones.':'Watch the rover follow the bridge.':lesson==='walk-route'?'Watch how far Relay walks.':isWalkingLevel(lesson)?'Watch the planted feet, weight and turn position.':lesson==='L04'?'Watch the actual joints and parcel.':lesson==='L03'?'Watch each stop and steady hold.':'Watch where the beam stops.');
   if (next === 'finished') {
     const worked=el<HTMLButtonElement>('show-solution');if(worked){worked.disabled=false;el('worked-availability').hidden=true;}
     const target=displayTarget();
@@ -328,10 +336,16 @@ function setStatus(next: RunStatus, detail?: string) {
     if(state.wheel){
       const w=state.wheel,straight=w.level==='wheel-straight';
       const result=wheelFeedback(w,language,attempt?.source??code.value);
-      feedback(success?'Supplies delivered!':result.title,success?(straight?'The crew has its crate. Ready to try a turn?':'The crew has its crate. You finished both stretches of the bridge.'):result.text,success?'success':'try-again');
-      const action=el('walk-continue');
-      action.hidden=success&&!straight;
-      action.textContent=success?'Try the corner →':straight?'Edit tile count':'Edit turn line';
+      const gate=isGateLevel(w.level),action=el('walk-continue');
+      const guess=document.querySelector<HTMLInputElement>('.gate-predict input:checked')?.value;
+      const reflection=guess?(guess==='left'?'Your prediction matched the forward curve. In a forward right turn, the left wheels travel farther.':'For a forward right turn, the left wheels take the longer path. Compare that with your prediction.'):'Which wheels traveled farther on the turn?';
+      if(gate&&success){
+        if(w.level==='wheel-gate-left')successfulGateSource=attempt?.source;
+        feedback('Gate cleared!',w.level==='wheel-gate-left'?'Your program steered all four wheels between the cones. Try it with the gate on the other side.':'All four wheels cleared the mirrored gate. '+reflection,'success');
+      }else feedback(success?'Supplies delivered!':result.title,success?'The crew has its crate. Ready to steer with two motors?':result.text,success?'success':'try-again');
+      action.hidden=success&&w.level==='wheel-gate-right';
+      action.textContent=success?(w.level==='wheel-gate-left'?'Try the mirrored gate →':'Steer through a gate →'):gate?'Adjust wheel speeds':straight?'Edit distance':'Edit turn line';
+      el('wheel-show-how').hidden=success||!straight;
     }else if(state.walking){
       const w=state.walking,turn=w.turnAt?'Turn began at ('+w.turnAt.x.toFixed(1)+', '+w.turnAt.y.toFixed(1)+') cm. ':'No turn recorded. ';
       if(lesson==='walk-route'&&!success){
@@ -357,7 +371,7 @@ function setStatus(next: RunStatus, detail?: string) {
     el('run-explanation').hidden = false;
   }
 
-  if (next === 'stopped') feedback('Stopped. Your code is safe.', state.wheel?'Press Run code to start again at the dock.':'Run again from this case’s starting direction, or Reset. Your draft stays.');
+  if (next === 'stopped') feedback('Stopped. Your code is safe.', state.wheel?'Press Run code to start again.':'Run again from this case’s starting direction, or Reset. Your draft stays.');
   if (next === 'error') {
     el<HTMLDetailsElement>('output-panel').open=true;
     const worked=el<HTMLButtonElement>('show-solution');if(worked){worked.disabled=false;el('worked-availability').hidden=true;}
@@ -367,6 +381,7 @@ function setStatus(next: RunStatus, detail?: string) {
     el('console').textContent += `\n${error}`;
   }
   if(!active) { execution.clear(); traceAvailable=false;el<HTMLSelectElement>('execution-speed').disabled=false; el<HTMLButtonElement>('pause').disabled=true;el<HTMLButtonElement>('step').disabled=true; }
+  if(!active)wheelTest.finishRun();
   if(!active) recordAttempt(next==='finished'?(success?'reached':'missed'):next==='stopped'?'stopped':detail?.includes('unavailable')?'unavailable':'error',detail);
   showState();
   if(pair && !active){
@@ -403,6 +418,7 @@ function displayTarget(){return pair?.stage===2?pair.second:selected;}
 
 function run(source=code.value) {
   if (locked() || status === 'loading' || status === 'running' || family.isChecking()) return;
+  wheelTest.beginRun();
   const current = ++generation;
   runner?.stop(); const target=displayTarget();state = initialState(target); success = false; showState(); el('console').textContent = '';
   saveDraft();el<HTMLDetailsElement>('output-panel').open=false;
@@ -419,6 +435,7 @@ function run(source=code.value) {
   }, language, target); runner.setSpeed(Number(el<HTMLSelectElement>('execution-speed').value)); } catch (e) { setStatus('error', String(e)); }
 }
 function reset() {
+  successfulGateSource=undefined;wheelTest.clear();
   pair=undefined;line=null;diagnostics.clear();el('walk-pair-status').textContent='';
   recordAttempt('stopped');
   execution.clear();traceAvailable=false;el<HTMLSelectElement>('execution-speed').disabled=false;el<HTMLButtonElement>('pause').disabled=true;el<HTMLButtonElement>('step').disabled=true;
@@ -461,6 +478,7 @@ el('return-draft').onclick=()=>{
 };
 el('find-edit').onclick=()=>{
   if(locked())return;
+  if(isGateLevel(lesson)){wheelTest.focus();return;}
   if(isWheelLevel(lesson)){
     if(!focusWheelEdit(code,lesson))feedback('Your draft uses a different route.',lesson==='wheel-straight'?'Find the drive distance in your code and run again.':'Place a left turn between the two stretches of bridge and run again.');
     return;
@@ -505,13 +523,23 @@ const firstMotion=document.querySelector('.motion-key')!.innerHTML;
 const firstIntro=document.querySelector('.intro')!.innerHTML;
 const firstWorld=document.querySelector('.real-world')!.innerHTML;
 const firstValues=el('value-guide').innerHTML;
+el('wheel-show-how').onclick=()=>{
+  el('feedback-text').textContent='Change the distance inside drive to 3, then press Run code. The next run starts at the dock.';
+  el('wheel-show-how').hidden=true;el('find-edit').click();
+};
 el('walk-continue').onclick=()=>{
   if(status!=='finished'||checkActive)return;
   if(isWheelLevel(lesson)){
-    if(success&&lesson==='wheel-straight'){
-      selectLesson('wheel-corner');
+    if(success&&getLesson(lesson).next){
+      const next=getLesson(lesson).next!;
+      let prior:string|undefined;
+      if(next==='wheel-gate-right'&&lessonDrafts[next][language]===getLesson(next).starters[language]){
+        try{if(localStorage.getItem(storageKey(language,next))===null)prior=successfulGateSource;}catch{}
+      }
+      selectLesson(next,undefined,language,prior);
       if(narrowScreen.matches)document.querySelector('.workspace-heading')?.scrollIntoView({block:'start'});
     }
+    else if(isGateLevel(lesson))wheelTest.focus();
     else el('find-edit').click();
     return;
   }
@@ -527,7 +555,7 @@ el('walk-continue').onclick=()=>{
 const firstInstruction=document.querySelector('.mission-instruction')!.innerHTML;
 const nextMission=document.createElement('button');nextMission.id='next-lesson';nextMission.textContent='Mission 2: Read, then choose →';nextMission.disabled=true;document.querySelector('.practice-nav')!.append(nextMission);nextMission.onclick=()=>{const next=getLesson(lesson).next;if(next&&access().complete)selectLesson(next);};
 function lessonUI(){
-  placeRunControls();
+  placeRunControls();wheelTest.open(lesson,language);
   const info=getLesson(lesson),sensor=lesson==='L02';
   document.title=`RoboLab · ${info.title}`;
   const walk=isWalkingLevel(lesson);
@@ -587,7 +615,7 @@ function selectLesson(id:LessonId,target?:string,lang:Language=language,source?:
   else url.searchParams.delete('lab');
   history.replaceState(null,'',url);
   try{localStorage.setItem(`${draftPrefix}.lesson`,lesson);}catch{}
-  feedback(locked()?'Read-only preview':isWheelLevel(lesson)?'Ready at the dock':'Your draft and challenge are ready.',locked()?access().message:isWheelLevel(lesson)?'Press Run code to try this route.':'');
+  feedback(locked()?'Read-only preview':isGateLevel(lesson)?'Ready in the yard':isWheelLevel(lesson)?'Ready at the dock':'Your draft and challenge are ready.',locked()?access().message:isGateLevel(lesson)?'Try the wheel speeds, then put your pair in code.':isWheelLevel(lesson)?'Press Run code to try this route.':'');
   if(locked())el('preview-title').focus({preventScroll:true});
   if(state.walking){diagnostics.clear();diagnostics.add(state.walking,null);if(id==='walk-turn')el('find-edit').click();}
 

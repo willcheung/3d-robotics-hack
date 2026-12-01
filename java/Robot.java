@@ -7,8 +7,10 @@ public final class Robot {
     private static final BufferedReader replies = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
     private static int sequence = 0;
     private Robot() {}
-    private static synchronized double call(String op, Double value) throws Exception {
+    private static double call(String op, Double value) throws Exception { return call(op, value, null); }
+    private static synchronized double call(String op, Double value, Double right) throws Exception {
         String argument = value == null ? "" : ",\"value\":" + value;
+        if (right != null) argument += ",\"right\":" + right;
         System.out.println("@robot {\"type\":\"command\",\"id\":" + (++sequence) + ",\"command\":{\"op\":\"" + op + "\"" + argument + "}}");
         System.out.flush();
         String reply = replies.readLine();
@@ -30,6 +32,7 @@ public final class Robot {
     public static double holding() throws Exception { return call("holding", null); }
     public static double clock() throws Exception { return call("clock", null); }
     public static final int FL = 0, FR = 1, RL = 2, RR = 3;
+    public static void steer(double left, double right) throws Exception { call("steer", left, right); }
     public static void drive(int tiles) throws Exception { call("drive", (double) tiles); }
     public static void walkForward(int steps) throws Exception { call("walkForward", (double) steps); }
     public static void turnLeft() throws Exception { call("turnLeft", null); }

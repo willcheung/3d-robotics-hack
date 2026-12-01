@@ -16,11 +16,12 @@ for(const language of ['python','java'] as const)test('two wheel deliveries usin
   await run(page);
   await expect(page.locator('#feedback-title')).toHaveText('The rover stopped on tile 1.');
   await expect(page.locator('#feedback-text')).toContainText('Two tiles to go');
-  await page.getByRole('button',{name:'Edit tile count'}).click();
+  await page.getByRole('button',{name:'Edit distance'}).click();
   expect(await code.evaluate((c:HTMLTextAreaElement)=>c.value.slice(c.selectionStart,c.selectionEnd))).toBe('1');
   await page.keyboard.insertText('3');
   await run(page);await expect(page.locator('#feedback-title')).toHaveText('Supplies delivered!');
-  await page.getByRole('button',{name:'Try the corner'}).click();
+  await expect(page.getByRole('button',{name:'Steer through a gate'})).toBeVisible();
+  await page.locator('#labs-level').selectOption('wheel-corner');
   await expect(page).toHaveURL(/lab=wheel-corner/);await run(page);
   await expect(page.locator('#feedback-title')).toHaveText('The rover braked at the bend.');
   await page.getByRole('button',{name:'Edit turn line'}).click();
@@ -36,7 +37,7 @@ test('phone can run with the bridge in view, edit, stop, and recover',async({pag
   test.setTimeout(90000);
   await page.setViewportSize({width:390,height:844});await page.goto('/?lab=wheel-straight');
   await expect(page.locator('.wheel-bench #run')).toBeVisible();
-  await run(page);await page.getByRole('button',{name:'Edit tile count'}).click();
+  await run(page);await page.getByRole('button',{name:'Edit distance'}).click();
   await page.keyboard.insertText('3');await page.getByRole('button',{name:'Run my edit'}).click();
   await expect(page.locator('#scene')).toBeInViewport();
   await expect(page.locator('#status-pill')).toHaveText('RUNNING',{timeout:20000});

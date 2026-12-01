@@ -1,5 +1,7 @@
+import {GateYard} from './gate-scene.ts';
+import {isGateLevel} from './gate-model.ts';
 import * as THREE from 'three';
-import {routes,type WheelLevel,type WheelState} from './wheel-model.ts';
+import {routes,type BridgeLevel,type WheelState} from './wheel-model.ts';
 
 const paint=(color:string)=>new THREE.MeshStandardMaterial({color,roughness:.78});
 const rubber=paint('#16242a'),steel=paint('#364e52'),cream=paint('#eee7ce'),teal=paint('#167575'),amber=paint('#ed8030'),tape=paint('#ffcf75');
@@ -23,7 +25,7 @@ function tilePaint(i:number,last:boolean) {
   const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=4;
   return new THREE.MeshStandardMaterial({map:texture,roughness:1});
 }
-function buildBridge(level:WheelLevel){
+function buildBridge(level:BridgeLevel){
   const group=new THREE.Group(),route=routes[level];
   for(const [i,[x,y]] of route.entries()){
     box(group,steel,x,deckHeight-.12,-y,.997,.22,.997);
@@ -57,6 +59,7 @@ function buildBridge(level:WheelLevel){
 }
 export class WheelView {
   root=new THREE.Group();
+  private yard?:GateYard;
   private rover=new THREE.Group();
   private load=new THREE.Group();
   private wheels:{part:THREE.Group;side:number}[]=[];
@@ -102,14 +105,19 @@ export class WheelView {
     box(this.load,tape,0,.144,0,.073,.292,.346);
   }
   update(w:WheelState,delivered:boolean){
-    const corner=w.level==='wheel-corner',shiftX=corner?-1:-1.5,shiftZ=corner?1.3:.3;
+    const corner=w.level==='wheel-corner',gate=isGateLevel(w.level),shiftX=gate?-1.2:corner?-1:-1.5,shiftZ=gate?0:corner?1.3:.3;
+    if(isGateLevel(w.level)){
+      if(!this.yard){this.yard=new GateYard();this.root.add(this.yard.root);}
+      this.yard.root.position.x=shiftX;this.yard.update(w.level,w.gate!);
+    }
+    if(this.yard)this.yard.root.visible=gate;
     for(const [name,bridge] of Object.entries(this.bridges)){
       bridge.visible=name===w.level;bridge.position.set(shiftX,0,shiftZ);
     }
     const yaw=THREE.MathUtils.degToRad(w.heading);
     this.rover.position.set(w.x+shiftX,deckHeight,-w.y+shiftZ);this.rover.rotation.y=yaw;
     for(const wheel of this.wheels)wheel.part.rotation.z=-(w.distance+wheel.side*.273*yaw)/.155;
-    if(delivered){
+    if(delivered&&!isGateLevel(w.level)){
       const [x,y]=routes[w.level].at(-1)!;this.load.position.set(x+shiftX,deckHeight,-y+shiftZ-.70);this.load.rotation.y=0;
     }else{
       this.load.position.set(this.rover.position.x-.1*Math.cos(yaw),deckHeight+.41,this.rover.position.z+.1*Math.sin(yaw));this.load.rotation.y=yaw;

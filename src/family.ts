@@ -1,3 +1,4 @@
+import {isGateLevel} from './gate-model.ts';
 import {isWheelLevel} from './wheel-model.ts';
 import {isWalkingLevel,walkingTargets} from './walking-levels.ts';
 import {arenaSummary,type ArenaSummary,type ArenaParticipant} from './arena.ts';
@@ -203,8 +204,8 @@ export function attachFamily(hooks:Hooks){
   button.textContent=score?.points!==null&&score?.points!==undefined?'Challenge checked ✓':'Check & save progress';
   let guide=document.getElementById('score-guide');if(!guide){guide=document.createElement('p');guide.id='score-guide';q('progress-sync').after(guide);}
   if(isWalkingLevel(hooks.lesson())||isWheelLevel(hooks.lesson())){
-   button.textContent=hooks.lesson()==='walk-adapt'?'Check both loads':'Check delivery';
-   guide.textContent=isWheelLevel(hooks.lesson())?'Checked deliveries save to your profile. Wheel Lab awards no family points.':'Checked lab deliveries save to your profile. Walking Lab awards no family points.';
+   button.textContent=hooks.lesson()==='walk-adapt'?'Check both loads':isGateLevel(hooks.lesson())?'Check gate':'Check delivery';
+   guide.textContent=isGateLevel(hooks.lesson())?'Checked gate crossings save to your profile. Wheel Lab awards no family points.':isWheelLevel(hooks.lesson())?'Checked deliveries save to your profile. Wheel Lab awards no family points.':'Checked lab deliveries save to your profile. Walking Lab awards no family points.';
    return;
   }
   guide.textContent=family?score?.points!==null&&score?.points!==undefined?'Earned points stay yours. Run is free practice.':`Run is free practice. ${score?.checks??0} scored checks · ${score?.available??100} points available on your next check. Checks 1–10 earn 100, then 10 fewer every ten, down to 50. Help is free.`:'Sign in to score. Run is free practice.';
@@ -231,7 +232,7 @@ export function attachFamily(hooks:Hooks){
     }
     if(checkAbort?.signal.aborted)return;
     const confirmed=draft.lesson==='walk-adapt'?walkingTargets[draft.lesson].every(t=>family!.completed.includes(t)):family!.completed.includes(draft.target);
-    progressMessage(result.outcome==='reached'&&confirmed?(draft.lesson==='walk-adapt'?'Same controller delivered both loads. Lab completion saved.':'Delivery checked and saved.'):'Delivery unconfirmed. '+(result.error||(isWheelLevel(draft.lesson)?'Run again and check the tile where the rover stopped.':'Inspect the contact timeline in practice.')));
+    progressMessage(result.outcome==='reached'&&confirmed?(draft.lesson==='walk-adapt'?'Same controller delivered both loads. Lab completion saved.':isGateLevel(draft.lesson)?'Gate crossing checked and saved.':'Delivery checked and saved.'):(isGateLevel(draft.lesson)?'Gate unconfirmed. ':'Delivery unconfirmed. ')+(result.error||(isGateLevel(draft.lesson)?'Try a new pair of speeds and inspect the trail.':isWheelLevel(draft.lesson)?'Run again and check the tile where the rover stopped.':'Inspect the contact timeline in practice.')));
     return;
    }
    const bonus=(family!.arena?.badges.length??0)>beforeBadges?200:0,earned=result.pointsEarned??0;

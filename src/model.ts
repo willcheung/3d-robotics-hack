@@ -1,3 +1,4 @@
+import {isGateLevel,validatePower} from './gate-model.ts';
 import {wheelTargets,isWheelLevel,initialWheel,wheelMotion,isWheelMotion,validateDistance,wheelDelivered,type WheelState,type WheelLevel} from './wheel-model.ts';
 import {walkingTargets,walkingCases,type WalkingLevel} from './walking-levels.ts';
 import {initialWalk,walkMotion,isWalkOp,validateWalk,delivered,type WalkOp,type WalkState} from './walking-model.ts';
@@ -6,7 +7,7 @@ import {initialArm,tickArm,armReached,type ArmState} from './arm-model.ts';
 export const DT = 0.02;
 export const MAX_TICKS = 1500;
 export type State = { angle: number; power: number; scanner: number; servoTarget: number; ticks: number; wheel?:WheelState; walking?:WalkState; arm?:ArmState; patrol?: { id: string; visited: number; dwell: number; bestDwell: number[] } };
-export type Command = { op: 'drive' | WalkOp | 'motor' | 'servo' | 'wait' | 'angle' | 'scanner' | 'clock' | 'shoulder' | 'elbow' | 'grip' | 'shoulderAngle' | 'elbowAngle' | 'aperture' | 'holding'; value?: number };
+export type Command = { op: 'steer' | 'drive' | WalkOp | 'motor' | 'servo' | 'wait' | 'angle' | 'scanner' | 'clock' | 'shoulder' | 'elbow' | 'grip' | 'shoulderAngle' | 'elbowAngle' | 'aperture' | 'holding'; value?: number; right?:number };
 export type Target = { angle: number; scanner: number; patrol?: string; arm?:string; wheel?:WheelLevel; walking?:string };
 export const PATROL_DWELL = 25;
 export const patrols: Record<string, { start: number; angles: readonly number[]; tilt: number }> = {
@@ -36,11 +37,11 @@ export type CoreLessonId=keyof typeof coreTargets;
 export type LessonId = keyof typeof lessonTargets;
 export const lessonIds = Object.keys(coreTargets) as CoreLessonId[];
 export const draftLessonIds=Object.keys(lessonTargets) as LessonId[];
-export const lessonPrerequisites: Record<LessonId, readonly LessonId[]> = { 'wheel-straight':[], 'wheel-corner':[], 'walk-route':[], 'walk-turn':[], 'walk-adapt':[], L01: [], L02: ['L01'], L03: ['L02'], L04:['L03'] };
+export const lessonPrerequisites: Record<LessonId, readonly LessonId[]> = { 'wheel-straight':[], 'wheel-corner':[], 'wheel-gate-left':[], 'wheel-gate-right':[], 'walk-route':[], 'walk-turn':[], 'walk-adapt':[], L01: [], L02: ['L01'], L03: ['L02'], L04:['L03'] };
 export function missingPrerequisite(lesson: LessonId, completed: string[]): LessonId | undefined {
   return lessonPrerequisites[lesson].find(id => !lessonTargets[id].every(t => completed.includes(t)));
 }
-export const modelVersion = (target: string) => isWheelLevel(target) ? 'wheel-delivery-v1' : Object.hasOwn(walkingCases,target) ? 'relay-crawl-v2' : targetLesson(target) === 'L04' ? 'parcel-arm-v1' : targetLesson(target) === 'L03' ? 'signal-patrol-v1' : 'signal-station-v1';
+export const modelVersion = (target: string) => isGateLevel(target)?'wheel-gate-v1':isWheelLevel(target) ? 'wheel-delivery-v1' : Object.hasOwn(walkingCases,target) ? 'relay-crawl-v2' : targetLesson(target) === 'L04' ? 'parcel-arm-v1' : targetLesson(target) === 'L03' ? 'signal-patrol-v1' : 'signal-station-v1';
 export function targetLesson(target: string): LessonId {
   if (typeof target !== 'string' || !Object.hasOwn(targets, target)) throw new Error('Unknown rescue target.');
   if(isWheelLevel(target))return target;
@@ -58,6 +59,10 @@ const clamp = (x: number, min: number, max: number) => Math.max(min, Math.min(ma
 export function validateCommand(input: unknown): Command {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('Expected a robot command.');
   const r = input as Record<string, unknown>;
+  if(r.op==='steer'){
+    if(Object.keys(r).some(k=>!['op','value','right'].includes(k)))throw Error('Unknown steering command field.');
+    validatePower(r.value);validatePower(r.right);return r as Command;
+  }
   if (Object.keys(r).some(k => k !== 'op' && k !== 'value')) throw new Error('Unknown command field.');
   if(r.op==='drive'){validateDistance(r.value);return r as Command;}
   if(typeof r.op==='string'&&isWalkOp(r.op)){validateWalk(r.op,r.value);return r as Command;}
@@ -78,7 +83,7 @@ export function validateCommand(input: unknown): Command {
 }
 export function tick(s: State): State {
   if (s.ticks >= MAX_TICKS) throw new Error('30 simulated seconds reached. Try a shorter program.');
-  if(s.wheel)throw Error('Use drive or turn left on this rover.');
+  if(s.wheel)throw Error(s.wheel.gate?'Use steer(left, right) on the yard rover.':'Use drive or turn left on this rover.');
   if(s.walking)throw Error('Walking actions advance their own motion. Use a walking command.');
   if(s.arm)return {...s,arm:tickArm(s.arm,DT),ticks:s.ticks+1};
   const delta = clamp(s.servoTarget - s.scanner, -120 * DT, 120 * DT);
@@ -97,10 +102,11 @@ export function command(s: State, c: Command): { state: State; value: number | n
   validateCommand(c);
   if(s.wheel && isWheelMotion(c.op)){
     let wheel=s.wheel;
-    for(const sample of wheelMotion(wheel,c.op,c.value,MAX_TICKS))wheel=sample;
+    for(const sample of wheelMotion(wheel,c.op,c.value,MAX_TICKS,c.right))wheel=sample;
     return {state:{...s,wheel,ticks:wheel.ticks},value:null};
   }
-  if(s.wheel && c.op!=='clock')throw Error('Use drive or turn left on this rover.');
+  if(s.wheel && c.op!=='clock')throw Error(s.wheel.gate?'Use steer(left, right) on the yard rover.':'Use drive or turn left on this rover.');
+  if(c.op==='steer')throw Error('Open a gate challenge to steer the wheels.');
   if(c.op==='drive')throw Error('Open Wheel Lab to drive the rover.');
   if(isWalkOp(c.op)){
     if(!s.walking)throw Error('Open Walking Lab to use walking commands.');

@@ -8,6 +8,7 @@ export function explainSuccess(state: State, selected: string): RunExplanation |
   const target = targets[selected];
   if (!reached(state, target)) return;
   const lesson = targetLesson(selected);
+  if(state.wheel?.gate)return {observation:'The whole rover crossed between the cones.',reason:'The two sides traveled different distances and curved the rover through the gate.'};
   if(state.wheel)return {observation:'The rover stopped beside the crew.',reason:selected==='wheel-corner'?'Turning at tile 2 pointed the front wheels along the second stretch of bridge.':'Driving three tiles took the crate from the dock to the green tile.'};
   if(state.walking){
     const w=state.walking;
