@@ -32,13 +32,14 @@ test('protected candidate streams a real Java parcel delivery, checks all twelve
    if(m.type==='command'){let value=null;if(m.command.op==='wait')for(let i=0;i<m.command.value;i++)model=tick(model);else {const next=command(model,m.command);model=next.state;value=next.value;}assert.ok(handle);const reply=await post('/api/java/reply',{session:handle,id:m.id,value});assert.equal(reply.status,200);}
   }}
   assert.equal(done,true);assert.equal(reached(model,targets['parcel-return']),true);assert.equal(model.ticks,320);assert.equal(model.arm.payload,'delivered');
-  for(const lesson of ['L01','L02','L03','L04']){
+  const checkedLessons=['L01','L02','L03','L04'];
+  for(const lesson of checkedLessons){
    const info=getLesson(lesson),refs=lesson==='L01'?[info.reference.python,info.reference.python.replace('turn_ticks = 100','turn_ticks = 150'),info.transferReference.python]:lesson==='L02'?[sensorReference.python,sensorReference.python,sensorTransfer.python]:lesson==='L03'?[patrolReference.python,patrolExtra.python,patrolTransfer.python]:[armReference.python,armMoved.python,armTransfer.python];
    for(const [i,target] of lessonTargets[lesson].entries()){
     const verified=await post('/api/family/verify',{id:randomUUID(),language:'python',target,source:refs[i],checkRevision:(await get()).checkRevision});assert.equal(verified.status,200);assert.equal((await verified.json()).outcome,'reached');
    }
   }
   const wrong=await post('/api/family/verify',{id:randomUUID(),checkRevision:(await get()).checkRevision,language:'java',target:'parcel-across',source:getLesson('L04').starters.java,outcome:'reached',state:{arm:{payload:'delivered'}}});assert.equal(wrong.status,200);assert.equal((await wrong.json()).outcome,'missed');
-  const result=await get();assert.deepEqual(result.completed,Object.values(lessonTargets).flat());assert.equal(result.history[0].receipt.model,'parcel-arm-v1');assert.equal(result.runBusy,false);assert.equal((await privateStore.read(SERVICE_LIMIT_PATH)).value.runs.filter(r=>r.key.startsWith(session.familyId+':')).length,0);
+  const result=await get();assert.deepEqual(result.completed,checkedLessons.flatMap(lesson=>lessonTargets[lesson]));assert.equal(result.history[0].receipt.model,'parcel-arm-v1');assert.equal(result.runBusy,false);assert.equal((await privateStore.read(SERVICE_LIMIT_PATH)).value.runs.filter(r=>r.key.startsWith(session.familyId+':')).length,0);
  }finally{if(handle)await post('/api/java/stop',{session:handle}).catch(()=>{});if(paths.length)await del([...new Set(paths)]);}
 });
