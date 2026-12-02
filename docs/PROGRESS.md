@@ -1,5 +1,11 @@
 # Public progress
 
+## Homepage Quick Play · local review, December 2, 2026
+
+Circuit Lab and Signal Station pair a 3D model with a Quick Play panel. Press the buzzers in either order and open the editor to replay those inputs. Set the searchlight motor time to one second, then two, and compare where the beam stops. Open its editor to see the timing in Python. Existing edited programs take precedence over incoming starter settings. The rover also starts in Python. All three full editors offer Python and Java.
+
+The review branch is `codex/circuit-searchlight-quick-play`, based on `88901b1`. The desktop layout puts the controls beside the model and the phone layout places them underneath. The next learner check is whether a student can predict the second result and explain it after opening the editor.
+
 ## Circuit Lab LED wiring · local review, November 30, 2026
 
 On the playable review branch, both LED legs now have visible connections. Each output runs through its own labeled 330 Ω resistor. The cathodes connect to the labeled Uno GND socket. The desktop and narrow screenshots were refreshed. The local build and all ten Circuit Lab browser tests passed, including a check that follows the rendered segments from each output socket to ground. The existing local preview serves the changes with its account process intact.

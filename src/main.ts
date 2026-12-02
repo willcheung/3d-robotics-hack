@@ -9,6 +9,10 @@ import {isWalkingLevel,walkingLevels,levelNames,walkingTargets} from './walking-
 import './style.css';
 import {remember,langOf,readLocal,placeUrl} from './lab-navigation.ts';
 const entry = new URLSearchParams(location.search);
+const turnTicks = entry.get('turnTicks');
+const homeTurnTicks = entry.get('lab') === 'robot' && entry.get('exercise') === 'L01' &&
+  entry.get('lang') === 'python' && entry.get('target') === 'beacon' &&
+  turnTicks !== null && ['25', '50', '75', '100', '125', '150'].includes(turnTicks) ? turnTicks : null;
 let entryPending = true;
 let openingAccount = entry.get('account')==='1';
 let loadingBackgroundProfile=false;
@@ -22,7 +26,8 @@ function openingLesson(saved:LessonId, savedLang:Language) {
   const lab=entry.get('lab')??'';
   const requested = (isWheelLevel(lab)||isWalkingLevel(lab)?lab:entry.get('exercise')) as LessonId;
   const direct = entryPending && lessonIds.includes(requested);
-  return {id:direct?requested:saved,lang:direct&&entry.has('lang')?langOf(entry.get('lang')):savedLang,target:direct?entry.get('target'):null};
+  // Resolve the saved code and target as a pair before offering a Quick Play starter.
+  return {id:direct?requested:saved,lang:direct&&entry.has('lang')?langOf(entry.get('lang')):savedLang,target:direct&&!homeTurnTicks?entry.get('target'):null};
 }
 import {runValues} from './run-values.ts';
 import {chooseDraft,readDraftBase,hasPendingDraft} from './draft-sync.ts';
@@ -640,7 +645,15 @@ function selectLesson(id:LessonId,target?:string,lang:Language=language,source?:
 
 }
 el('return-mission').onclick=()=>{const required=access().required;if(required)selectLesson(required);};
-// Transfer only bounded wheel settings after the initial profile is resolved.
+// Transfer bounded Quick Play settings only after the initial profile resolves.
+function openHomeSearchlight() {
+  if (!homeTurnTicks || lesson !== 'L01' || language !== 'python') return;
+  if (code.value === starters.python) {
+    selectLesson('L01', 'beacon', 'python', starters.python.replace('turn_ticks = 50', 'turn_ticks = ' + homeTurnTicks));
+  } else {
+    feedback('Your saved program is open.', 'Your Quick Play turn was ' + homeTurnTicks + ' ticks on the north ridge. Use Find first edit to try that timing.');
+  }
+}
 function openHomePair(){
   if(lesson!=='wheel-gate-right'||entry.get('lab')!==lesson||entry.get('lang')!==language)return;
   const args=[entry.get('left'),entry.get('right')];
@@ -654,7 +667,7 @@ const family=attachFamily({
   ready:available=>{
     entryPending=false;
     if(!identityReady){identityReady=true;saveDraft();}
-    if(available&&!openingAccount)openHomePair();
+    if(available&&!openingAccount){openHomePair();openHomeSearchlight();}
     if(openingAccount)el('family-open').click();
   },
   running:()=>status==='loading'||status==='running',
@@ -726,7 +739,7 @@ selected=experimentFor().target;state=initialState(selected);lessonUI();language
 const saved=readLocal(draftPrefix+'.lesson') as LessonId;
 const opening=openingLesson(lessonIds.includes(saved)?saved:'L01',language);
 selectLesson(opening.id,opening.target??undefined,opening.lang);
-if(import.meta.env.VITE_HOSTED!=='1'){entryPending=false;openHomePair();syncLocation();}
+if(import.meta.env.VITE_HOSTED!=='1'){entryPending=false;openHomePair();openHomeSearchlight();syncLocation();}
 if(openingAccount){
   if(import.meta.env.VITE_HOSTED!=='1')el('family-open').click();
   const started=(event:Event)=>{if((event.target as Element)?.closest('main,[data-lesson]'))openingAccount=false;};

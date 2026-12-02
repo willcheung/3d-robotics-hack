@@ -29,7 +29,7 @@ function openLab(profile:string|null,passive:boolean){
   let tape:Sample[]=isTape(saved.tape)?[...saved.tape]:game?[...demoRound]:[];
   const arrival=firstVisit?params.get('tape'):null;
   firstVisit=false;
-  if(game && arrival && /^[0123]{1,48}$/.test(arrival)) tape=Array.from(arrival,Number) as Sample[];
+  if(game && arrival !== null && /^[0123]{0,48}$/.test(arrival)) tape=Array.from(arrival,Number) as Sample[];
   let previous=typeof saved.previous==='string'?saved.previous:undefined;
   let runner:Runner|undefined, running=false, auto=false, revision=0, runNumber=0;
   let actual:Observation[]|undefined, timer:ReturnType<typeof setTimeout>|undefined;

@@ -5,13 +5,12 @@ import {gatePrograms} from './wheel-lesson.ts';
 import {wheelFeedback} from './wheel-ui.ts';
 import {Runner} from './runner.ts';
 import type {StationScene} from './scene.ts';
-import type {Language} from './lessons.ts';
 
 const driveGate:GateLevel='wheel-gate-left', codeGate:GateLevel='wheel-gate-right';
 export const roverMarkup=`
 <header class="rover-intro">
   <h1 id="home-title">Drive it. <em>Then code it.</em></h1>
-  <p>Steer the rover through the left gate. Then change one line of Python or Java to reach the gate on the right.</p>
+  <p>Steer the rover through the left gate. Then change two wheel speeds to reach the gate on the right.</p>
 </header>
 <section class="rover-workbench" aria-label="Rover challenge">
   <section class="rover-view" id="rover-view" aria-labelledby="drive-title">
@@ -27,20 +26,18 @@ export const roverMarkup=`
     </div>
   </section>
   <section class="first-code" id="first-code" aria-labelledby="code-title">
-    <div class="code-intro"><h2 id="code-title">Can you turn the other way?</h2>
+    <div class="code-intro"><p class="quick-label">Quick play</p><h2 id="code-title">Can you turn the other way?</h2>
       <p id="code-goal">Each number sets one side’s wheel speed. Which side should go faster to turn right?</p>
     </div>
     <form id="home-program" class="home-program">
-      <div class="code-toolbar"><label for="home-language">Language</label>
-        <select id="home-language"><option value="python">Python</option><option value="java">Java</option></select>
-      </div>
+      <div class="code-toolbar">Python</div>
       <div class="steer-line"><code id="steer-start">await steer(</code><label>Left wheels<input id="home-left" aria-label="Left wheel speed in percent" type="number" min="-100" max="100" step="1" required value="40"></label><code>,</code><label>Right wheels<input id="home-right" aria-label="Right wheel speed in percent" type="number" min="-100" max="100" step="1" required value="75"></label><code id="steer-end">)</code></div>
       <p class="speed-guide">Wheel speed in % · 100 forward · 0 stopped · −100 reverse</p>
       <button id="home-run" type="submit">Run my code</button>
     </form>
     <div class="editor-handoff">
       <a id="open-rover-editor" href="/?lab=wheel-gate-right">Open full editor ↗</a>
-      <p>In the IDE, you can pause your program and step through it one line at a time.</p>
+      <p>Pause the program and step through each line.</p>
     </div>
   </section>
 </section>`;
@@ -48,7 +45,7 @@ export const roverMarkup=`
 export function attachHomeRover(){
   const el=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
   const stage=el('rover-view'),yardRoot=el('home-yard'),result=el('rover-result');
-  const form=el<HTMLFormElement>('home-program'),language=el<HTMLSelectElement>('home-language');
+  const form=el<HTMLFormElement>('home-program');
   const left=el<HTMLInputElement>('home-left'),right=el<HTMLInputElement>('home-right');
   const run=el<HTMLButtonElement>('home-run'),editor=el<HTMLAnchorElement>('open-rover-editor');
   const yardStop=el<HTMLButtonElement>('yard-stop'),editSpeeds=el<HTMLAnchorElement>('back-to-speeds');
@@ -81,7 +78,7 @@ export function attachHomeRover(){
   }
   function lock(active:boolean){
     run.disabled=active;yardStop.hidden=!active;editSpeeds.hidden=active||level!==codeGate;
-    left.disabled=right.disabled=language.disabled=active;
+    left.disabled=right.disabled=active;
     boostLeft.disabled=boostRight.disabled=active;
   }
   function unlockProgram(){
@@ -90,10 +87,7 @@ export function attachHomeRover(){
     if(restoreFocus)(editSpeeds.offsetWidth?editSpeeds:run).focus({preventScroll:true});
   }
   function updateLink(){
-    const lang=language.value as Language;
-    el('steer-start').textContent=lang==='java'?'Robot.steer(':'await steer(';
-    el('steer-end').textContent=lang==='java'?');':')';
-    const params=new URLSearchParams({lab:codeGate,lang});
+    const params=new URLSearchParams({lab:codeGate,lang:'python'});
     if(left.validity.valid&&right.validity.valid){params.set('left',String(left.valueAsNumber));params.set('right',String(right.valueAsNumber));}
     editor.href='/?'+params;
   }
@@ -124,33 +118,33 @@ export function attachHomeRover(){
   }
   editSpeeds.onclick=()=>requestAnimationFrame(()=>left.focus({preventScroll:true}));
   boostLeft.onclick=()=>boost(75,40);boostRight.onclick=()=>boost(40,75);
-  form.addEventListener('focusin',e=>{if([language,left,right].includes(e.target as HTMLInputElement))codeView();});
-  form.addEventListener('input',updateLink);language.onchange=updateLink;
+  form.addEventListener('focusin',e=>{if([left,right].includes(e.target as HTMLInputElement))codeView();});
+  form.addEventListener('input',updateLink);
   editor.onclick=e=>{if(!form.reportValidity())e.preventDefault();};
   form.onsubmit=e=>{
     e.preventDefault();if(run.disabled||!form.reportValidity())return;
     cancel();startAt(codeGate);showYard();lock(true);yardStop.focus({preventScroll:true});
-    const current=version,lang=language.value as Language,source=gatePrograms(left.valueAsNumber,right.valueAsNumber)[lang];
+    const current=version,source=gatePrograms(left.valueAsNumber,right.valueAsNumber).python;
     try{
       runner=new Runner(source,{
         snapshot:next=>{if(current===version)paint(next);},output:()=>{},
         status:(status,detail)=>{
           if(current!==version)return;
-          if(status==='loading'){result.textContent=lang==='java'?'Compiling your Java program…':'Loading Python…';return;}
+          if(status==='loading'){result.textContent='Loading Python…';return;}
           if(status==='running'){result.textContent='Running your wheel speeds from START.';return;}
           unlockProgram();runner=undefined;
           if(status==='finished'){
-            result.textContent=reached(state,targets[level])?'Gate cleared by your code! Open the full editor to keep experimenting.':wheelFeedback(state.wheel!,lang,source).text;
+            result.textContent=reached(state,targets[level])?'Gate cleared by your code! Open the full editor to keep experimenting.':wheelFeedback(state.wheel!,'python',source).text;
           }else if(status==='error')result.textContent=detail||'The program could not start. Try running it again.';
           else result.textContent='Stopped. Your wheel speeds are ready to edit.';
         }
-      },lang,codeGate);
+      },'python',codeGate);
       runner.setSpeed(1);
     }catch(error){unlockProgram();result.textContent=error instanceof Error?error.message:'The program could not start.';}
   };
   yardStop.onclick=()=>runner?.stop();
   function reset(){
-    cancel();startAt(driveGate);language.value='python';left.value='40';right.value='75';updateLink();
+    cancel();startAt(driveGate);left.value='40';right.value='75';updateLink();
     codeGoal.textContent=initialGoal;result.textContent=initialPrompt;
   }
   updateLink();window.addEventListener('pagehide',cancel);
