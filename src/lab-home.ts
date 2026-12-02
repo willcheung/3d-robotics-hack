@@ -18,6 +18,10 @@ ${homeLabsMarkup}
 </section></main>`;
 const resetLabs = attachHomeLabs();
 const rover=attachHomeRover();
+// The activity rows are inserted after the browser's initial fragment lookup.
+if (['#circuit-card', '#robot-card'].includes(location.hash)) {
+  document.getElementById(location.hash.slice(1))?.scrollIntoView({block:'start'});
+}
 let homeProfile:string|null|undefined;
 function showContinue(profile:string|null){
   if(homeProfile!==undefined&&homeProfile!==profile){rover.reset();resetLabs();}

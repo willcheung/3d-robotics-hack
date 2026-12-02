@@ -2,6 +2,7 @@ import {expect, test} from '@playwright/test';
 
 test('searchlight timing reaches the same crew in the Python editor and preserves an existing draft', async ({page}) => {
   await page.goto('/#robot-card');
+  await expect(page.locator('#robot-card .editor-handoff')).toBeInViewport();
   const slider = page.getByRole('slider');
   await slider.focus();
   await slider.press('End');
@@ -26,6 +27,7 @@ test('searchlight timing reaches the same crew in the Python editor and preserve
 
 test('model switches record a round and New round opens an empty replay', async ({page}) => {
   await page.goto('/#circuit-card');
+  await expect(page.locator('#circuit-card .editor-handoff')).toBeInViewport();
   const model = page.locator('#mini-board');
   await model.getByRole('button', {name:'Red board switch'}).click();
   await expect(page.locator('#home-winner')).toHaveText('Red leads');

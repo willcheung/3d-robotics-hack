@@ -102,6 +102,12 @@ test('signing in clears guest Quick Play and opens the student’s own searchlig
   await expect(page.locator('#turn-time')).toHaveValue('1');
   await page.locator('#turn-time').focus();await page.keyboard.press('ArrowRight');
   await page.locator('#open-searchlight').click();
+  await expect(page.locator('#code')).toHaveValue('L01 python returning draft');
+  await expect(page.locator('#feedback-text')).toContainText('75 ticks');
+  await page.locator('#restore').click();
+  await expect(page.locator('#save-help')).toContainText('Saved to your account');
+  await page.goto('/#robot-card');await page.locator('#turn-time').focus();await page.keyboard.press('ArrowRight');
+  await page.locator('#open-searchlight').click();
   await expect(page.locator('#code')).toHaveValue(/turn_ticks = 75 /);
   await page.locator('#code').fill('# My saved searchlight');
   await expect(page.locator('#save-help')).toContainText('Saved to your account');
