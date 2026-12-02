@@ -91,3 +91,20 @@ for(const route of ['/','/?lab=circuit&exercise=buzzer']){
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   });
 }
+
+test('signing in clears guest Quick Play and opens the student’s own searchlight draft',async({page,request})=>{
+  const {studentCode}=await (await request.post('/__test/legacy',{data:{}})).json();
+  await page.goto('/');
+  await page.locator('.buzzer-pads .red').click();
+  await page.locator('#turn-time').focus();await page.keyboard.press('End');
+  await enterCode(page,studentCode);
+  await expect(page.locator('#home-winner')).toHaveText('No winner');
+  await expect(page.locator('#turn-time')).toHaveValue('1');
+  await page.locator('#turn-time').focus();await page.keyboard.press('ArrowRight');
+  await page.locator('#open-searchlight').click();
+  await expect(page.locator('#code')).toHaveValue(/turn_ticks = 75 /);
+  await page.locator('#code').fill('# My saved searchlight');
+  await expect(page.locator('#save-help')).toContainText('Saved to your account');
+  await page.goto('/#robot-card');await page.locator('#open-searchlight').click();
+  await expect(page.locator('#code')).toHaveValue('# My saved searchlight');
+});

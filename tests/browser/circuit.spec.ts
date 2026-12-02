@@ -9,7 +9,8 @@ const shoot=async(page:Page,file:string)=>{mkdirSync('work/circuit-review',{recu
 test('guest aims the original station and carries exact buzzer events from the homepage',async({page})=>{
   await page.goto('/');await expect(page.getByRole('heading',{name:/Drive it.*Then code it/i})).toBeVisible();
   await expect(page.locator('#open-library')).toHaveAttribute('href','/?lab=robot&curriculum=1');
-  await page.locator('#aim').click();await expect(page.locator('#aim-state')).toHaveText('30° / 60°');
+  await page.locator('#aim').click();await expect(page.locator('#aim-state')).toHaveText('30° / 60° · Stopped short');
+  await page.locator('#turn-time').focus();await page.keyboard.press('ArrowRight');await page.keyboard.press('ArrowRight');
   await page.locator('#aim').click();await expect(page.locator('#aim-state')).toContainText('Crew lit');
   await page.keyboard.press('b');await page.keyboard.press('r');
   await expect(page.locator('#home-winner')).toHaveText('Red stole the point!');

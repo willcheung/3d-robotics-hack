@@ -640,7 +640,19 @@ function selectLesson(id:LessonId,target?:string,lang:Language=language,source?:
 
 }
 el('return-mission').onclick=()=>{const required=access().required;if(required)selectLesson(required);};
-// Transfer only bounded wheel settings after the initial profile is resolved.
+// Transfer bounded Quick Play settings only after the initial profile resolves.
+function openHomeSearchlight() {
+  if (entry.get('lab') !== 'robot' || entry.get('exercise') !== 'L01' || entry.get('lang') !== 'python' ||
+      entry.get('target') !== 'beacon' || lesson !== 'L01' || language !== 'python' || selected !== 'beacon') return;
+  const ticks = entry.get('turnTicks');
+  if (!ticks || !['25', '50', '75', '100', '125', '150'].includes(ticks)) return;
+  if (code.value === starters.python) {
+    code.value = starters.python.replace('turn_ticks = 50', 'turn_ticks = ' + ticks);
+    saveDraft(); renderCoach();
+  } else {
+    feedback('Your saved program is open.', 'Your Quick Play turn was ' + ticks + ' ticks. Use Find first edit to try that timing in your draft.');
+  }
+}
 function openHomePair(){
   if(lesson!=='wheel-gate-right'||entry.get('lab')!==lesson||entry.get('lang')!==language)return;
   const args=[entry.get('left'),entry.get('right')];
@@ -654,7 +666,7 @@ const family=attachFamily({
   ready:available=>{
     entryPending=false;
     if(!identityReady){identityReady=true;saveDraft();}
-    if(available&&!openingAccount)openHomePair();
+    if(available&&!openingAccount){openHomePair();openHomeSearchlight();}
     if(openingAccount)el('family-open').click();
   },
   running:()=>status==='loading'||status==='running',
