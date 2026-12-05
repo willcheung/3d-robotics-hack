@@ -63,6 +63,22 @@ test('the models sit beside Quick Play on desktop and above it on a phone', asyn
   }
 });
 
+test('expanding the homepage keeps every activity card at least as wide', async ({page}) => {
+  await page.goto('/');
+  const cards = page.locator('.rover-workbench');
+  await expect(cards).toHaveCount(3);
+  let previousWidths: number[] = [];
+  for (const width of [320, 690, 691, 760, 761, 1024, 1420, 1536, 1920, 2560]) {
+    await page.setViewportSize({width, height: 900});
+    const widths = await cards.evaluateAll(rows => rows.map(row => row.getBoundingClientRect().width));
+    for (const [index, cardWidth] of widths.entries()) {
+      expect(cardWidth, `card ${index + 1} at ${width}px`).toBeGreaterThanOrEqual(previousWidths[index] ?? 0);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    previousWidths = widths;
+  }
+});
+
 test('both Quick Plays work with WebGL unavailable', async ({page}) => {
   await page.addInitScript(() => {
     const original = HTMLCanvasElement.prototype.getContext;
