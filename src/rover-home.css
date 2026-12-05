@@ -1,5 +1,7 @@
 .home-page {
-  max-width: 1420px;
+  width: 90%;
+  max-width: 1340px;
+  padding-inline: 0;
 }
 
 .rover-intro {
